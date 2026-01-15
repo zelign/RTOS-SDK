@@ -85,3 +85,9 @@ add_custom_command(
 	COMMAND ${CMAKE_OBJCOPY} -O ihex ${TARGET_OUTPUT}/${TARGET_NAME}.${TARGET_SUFFIX} ${TARGET_OUTPUT}/${TARGET_NAME}.hex
 	COMMENT "Converting ELF to HEX: ${ELF_FILE} -> ${HEX_FILE}"
 )
+
+add_custom_command(
+	TARGET ${TARGET_NAME} POST_BUILD
+	COMMAND find ${SDK_DIR} -type f -not -path '*/.*' -exec dos2unix -q {} +
+	COMMENT "Converting all source files to LF (Unix) line endings..."
+)
