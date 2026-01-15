@@ -91,3 +91,14 @@ add_custom_command(
 	COMMAND find ${SDK_DIR} -type f -not -path '*/.*' -exec dos2unix -q {} +
 	COMMENT "Converting all source files to LF (Unix) line endings..."
 )
+
+add_custom_command(
+	TARGET ${TARGET_NAME} POST_BUILD
+	COMMAND find ${SDK_DIR} -type f 
+			! -name "*.sh" 
+			! -name "*.py" 
+			! -name "Makefile" 
+			! -name "makefile"
+			-exec chmod -x {} +
+	COMMENT "Disabling executable permissions on non-script files..."
+)
