@@ -1,0 +1,11 @@
+repos:
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.2.6
+    hooks:
+      - id: codespell
+        args: ["-w"] # Automatically fix typos in code
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v3.1.0
+    hooks:
+      - id: conventional-pre-commit # Ensures commit messages follow a standard
+        stages: [commit-msg]
