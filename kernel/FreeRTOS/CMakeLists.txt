@@ -184,25 +184,39 @@ if(NOT FREERTOS_PORT)
         " WIZC_PIC18                       - Compiller: WizC          Target: PIC18")
 endif()
 
-add_subdirectory(portable)
+# add_subdirectory(portable)
 
-add_library(freertos_kernel STATIC
-    croutine.c
-    event_groups.c
-    list.c
-    queue.c
-    stream_buffer.c
-    tasks.c
-    timers.c
+set(CUR_LIB freertos_kernel)
 
-    # If FREERTOS_HEAP is digit between 1 .. 5 - it is heap number, otherwise - it is path to custom heap source file
-    $<IF:$<BOOL:$<FILTER:${FREERTOS_HEAP},EXCLUDE,^[1-5]$>>,${FREERTOS_HEAP},portable/MemMang/heap_${FREERTOS_HEAP}.c>
+add_library(${CUR_LIB} STATIC)
+set_target_properties(${CUR_LIB} PROPERTIES CUR_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+
+set(SOURCE_FILES
+	${CMAKE_CURRENT_SOURCE_DIR}/croutine.c
+	${CMAKE_CURRENT_SOURCE_DIR}/event_groups.c
+	${CMAKE_CURRENT_SOURCE_DIR}/list.c
+	${CMAKE_CURRENT_SOURCE_DIR}/queue.c
+	${CMAKE_CURRENT_SOURCE_DIR}/stream_buffer.c
+	${CMAKE_CURRENT_SOURCE_DIR}/tasks.c
+	${CMAKE_CURRENT_SOURCE_DIR}/timers.c
 )
 
-target_include_directories(freertos_kernel
-    PUBLIC
-        include
-        ${FREERTOS_CONFIG_FILE_DIRECTORY}
+set(INCLUDE_DIRS
+	${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_link_libraries(freertos_kernel freertos_kernel_port)
+target_sources(${CUR_LIB} PRIVATE ${SOURCE_FILES})
+target_include_directories(${CUR_LIB} PUBLIC ${INCLUDE_DIRS})
+
+add_link_libs("${CUR_LIB}")
+add_link_objs("${SOURCE_FILES}")
+
+add_subdirectory(portable/GCC/ARM_CM4F)
+add_subdirectory(portable/MemMang)
+
+target_link_libraries(${CUR_LIB}
+	PUBLIC
+		boards__${BOARD}__${CHIP}
+		lib__cli
+	# INTERFACE lib__sys
+)

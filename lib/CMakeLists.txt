@@ -1,0 +1,6 @@
+# add_subdirectory("file_system")
+add_subdirectory(FreeRTOS_CLI)
+add_subdirectory(libc)
+add_subdirectory(file_system)
+# add_subdirectory("nanoprintf")
+# add_subdirectory("usb")
