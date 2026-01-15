@@ -2,7 +2,7 @@
 ![Static Badge](https://img.shields.io/badge/version-v0.1.0-red) ![Static Badge](https://img.shields.io/badge/label-rtos_sdk-blue)
 <p align="center">
   <img src="https://github.com/zelign/RTOS-SDK/blob/main/docs/logo.png?raw=true" width="550">
-</p>
+</p><br>
 The RTOS_SDK provide rapid development components for rtos kernels, like freertos. It supports multiple architectures, such as arm, riscv, 8051, etc, and supports various components, such as fs, cli, and more.
 ## Features
 ### Architectures
