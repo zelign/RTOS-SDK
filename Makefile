@@ -59,3 +59,6 @@ all:
 
 menuconfig:
 	python3 $(SDK_DIR)/scripts/menuconfig.py
+
+configs:
+	@ ls ${SDK_DIR}/boards/configs
