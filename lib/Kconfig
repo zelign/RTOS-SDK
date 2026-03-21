@@ -46,11 +46,22 @@ if FILEX
         default 256
         range 256 1024
 endif
-
 endchoice
 endif
+
 config EXT
     bool "Ext filesystem format"
+
+config LOG_FS
+    bool "Log Structure filesystem"
+if LOG_FS
+choice
+    prompt "Select a Log-Structure filesystem"
+config LITTLEFS
+    bool "little fs filesystem"
+endchoice
+endif
+
 endchoice
 endif
 
