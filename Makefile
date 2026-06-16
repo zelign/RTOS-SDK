@@ -8,9 +8,9 @@ PRODUCT_DIRS := $(notdir $(wildcard $(SDK_DIR)/products/*))
 
 .PHONY: all
 all:
-	$(info "")
+	$(error "Invalide parameters, please make configs first" )
 
-%defconfig: all
+%defconfig:
 	$(Q) if [ ! -f "$(SDK_DIR)/boards/configs/$@" ]; then \
 		echo "Invalid config: $@"; exit 1; \
 	fi; \
