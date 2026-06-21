@@ -1,4 +1,4 @@
-﻿getopt_port
+getopt_port
 ===========
 
 [Kim Gräsman](http://grundlig.wordpress.com)

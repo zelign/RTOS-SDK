@@ -65,3 +65,6 @@ configs:
 
 stlink:
 	@ cd ${SDK_DIR}/tools/stlink && cmake -B build && cmake --build build && sudo cmake --install build
+
+distclean:
+	@ rm -rf ${OUTPUT_DIR}
