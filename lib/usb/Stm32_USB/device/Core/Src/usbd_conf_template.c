@@ -35,7 +35,26 @@
   */
 USBD_StatusTypeDef USBD_LL_Init(USBD_HandleTypeDef *pdev)
 {
-  UNUSED(pdev);
+
+	g_hpcd.Instance = USB_OTG_FS;
+	g_hpcd.Init.dev_endpoints = 4;
+	g_hpcd.Init.use_dedicated_ep1 = 0;
+	g_hpcd.Init.dma_enable = 0;
+	g_hpcd.Init.low_power_enable = 0;
+	g_hpcd.Init.phy_itface = PCD_PHY_EMBEDDED;
+	g_hpcd.Init.Sof_enable = 0;
+	g_hpcd.Init.speed = PCD_SPEED_FULL;
+	g_hpcd.Init.vbus_sensing_enable = 0;
+
+	g_hpcd.pData = pdev;  
+	pdev->pData = &g_hpcd;
+
+	HAL_PCD_Init(&g_hpcd);
+
+	HAL_PCDEx_SetRxFiFo(&g_hpcd, 0x80);
+	HAL_PCDEx_SetTxFiFo(&g_hpcd, 0, 0x40); 
+	HAL_PCDEx_SetTxFiFo(&g_hpcd, 1, 0x80);
+
 
   return USBD_OK;
 }
