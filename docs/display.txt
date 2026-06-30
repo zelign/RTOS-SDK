@@ -1,0 +1,10 @@
+The stm32 f407zgt6 board has a feature which is autodownloading. The dowloading
+process can be control by the DTR and the RTS pins, however the most serial tool
+default pullup these two pins to cause the boards continually reset... even so
+the most of serial tools can disable the default operation except minicom, it
+always pullup the DTR and RTS forever. So the substitute approach to connect to
+the serial board is use the picocom tool, the command to open a serial is:
+
+picocom -b 9600 --lower-dtr --lower-rts --imap lfcrlf --omap crlf /dev/ttyUSB0
+
+Enter the ctrl+A+Z can exit the tool
