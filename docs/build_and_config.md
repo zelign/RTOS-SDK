@@ -12,11 +12,26 @@ Pins live in `west.yml` and `scripts/fetch_third_party.py`. Sources land in
 `third_party/` and are intentionally not committed; the manifest is the source
 of truth.
 
-## 2. Toolchain
+## 2. Isolated tools venv and toolchain
+
+Create a venv under `/opt` (west, cmake, ninja, kconfiglib) without touching
+the system Python or `~/.local`:
 
 ```sh
-sudo apt install gcc-arm-none-eabi cmake ninja-build python3
-python3 -m pip install --user kconfiglib
+./scripts/setup_west_venv.sh
+source /opt/rtos-sdk-venv/bin/activate
+```
+
+The venv defaults to `/opt/rtos-sdk-venv`; use `--venv-dir DIR` to override it.
+Creating a directory directly under `/opt` normally prompts for sudo once; all
+Python packages are installed by the invoking user inside the venv.
+
+The activation hook prepends `scripts/` so `west config` uses the SDK
+single-level selector, while other west commands are forwarded to the venv's
+upstream west. The ARM cross compiler is a system package:
+
+```sh
+sudo apt install gcc-arm-none-eabi python3-venv
 ```
 
 ## 3. Defconfig-first build

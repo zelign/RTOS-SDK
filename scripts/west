@@ -37,8 +37,10 @@ forward_real_west() {
     if [ "${#REAL_WEST[@]}" -gt 0 ]; then
         exec "${REAL_WEST[@]}" "$@"
     fi
-    echo "This SDK ships a west wrapper, but no upstream west module is installed." >&2
-    echo "Install it with: python3 -m pip install --user --break-system-packages west" >&2
+    echo "This SDK ships a west wrapper, but no upstream west module is available." >&2
+    echo "Create and activate the isolated venv first:" >&2
+    echo "  ./scripts/setup_west_venv.sh" >&2
+    echo "  source /opt/rtos-sdk-venv/bin/activate" >&2
     echo "Then re-run: west $*" >&2
     exit 127
 }

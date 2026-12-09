@@ -28,10 +28,18 @@ def defconfigs() -> list[str]:
 def read_saved() -> str | None:
     if not STATE_FILE.exists():
         return None
+    section = None
     for line in STATE_FILE.read_text(encoding="utf-8").splitlines():
         line = line.strip()
-        if line.startswith(SELECTION_KEY) and "=" in line:
-            return line.split("=", 1)[1].strip()
+        if not line or line.startswith("#") or line.startswith(";"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1].strip()
+            continue
+        if section == "build" and "=" in line:
+            key, value = line.split("=", 1)
+            if key.strip() == "defconfig":
+                return value.strip()
     return None
 
 

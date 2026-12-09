@@ -46,15 +46,24 @@ a west-compatible front end, a Kconfig-driven CMake build and a device model.
 ## How to get this
 
 ### Environment
+Install the system ARM toolchain (the cross compiler is not installed by pip):
 ```sh
 sudo apt update
-sudo apt install gcc-arm-none-eabi cmake ninja-build python3
-python3 -m pip install --user kconfiglib
+sudo apt install gcc-arm-none-eabi python3-venv
 ```
+
+Create the isolated tools venv under `/opt` (west, cmake, ninja, kconfiglib):
+```sh
+./scripts/setup_west_venv.sh
+source /opt/rtos-sdk-venv/bin/activate
+```
+
+The setup script never modifies the system Python or user site-packages. The
+activation must be repeated in every new shell.
 
 ### Fetch pinned third-party sources
 ```sh
-make fetch          # or: west update
+make fetch
 ```
 
 ### Build
