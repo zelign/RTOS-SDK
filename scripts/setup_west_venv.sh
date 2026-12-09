@@ -18,6 +18,12 @@
 
 set -euo pipefail
 
+if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+	echo "error: run this script as ${SUDO_USER}, not with sudo." >&2
+	echo "The script invokes sudo only for /opt directory creation." >&2
+	exit 1
+fi
+
 SDK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENV_DIR="${VENV_DIR:-/opt/rtos-sdk-venv}"
 PYTHON="${PYTHON:-python3}"
@@ -179,6 +185,14 @@ echo "[setup] verifying toolchain"
 "$VENV_DIR/bin/cmake" --version | head -n 1
 "$VENV_DIR/bin/ninja" --version
 "$VENV_PY" -c 'import kconfiglib; print("kconfiglib", ".".join(map(str, kconfiglib.VERSION)))'
+
+echo "[setup] verifying activation hook"
+(
+	# shellcheck disable=SC1090
+	source "$VENV_DIR/bin/activate"
+	echo "  west -> $(command -v west)"
+	west --version
+)
 
 if ! command -v arm-none-eabi-gcc >/dev/null 2>&1; then
 	echo "[setup] warning: arm-none-eabi-gcc is not in PATH." >&2
