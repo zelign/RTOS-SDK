@@ -5,8 +5,12 @@
  */
 //#include "system.h"
 .syntax unified
+#if defined(__ARM_ARCH_7EM__)
 .cpu cortex-m4
 .fpu softvfp
+#else
+.cpu cortex-m3
+#endif
 .thumb
 
 #define MEMSET_SUCCESS 0

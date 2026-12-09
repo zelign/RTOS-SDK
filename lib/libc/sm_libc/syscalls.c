@@ -1,65 +1,77 @@
-#include <FreeRTOS.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include "system.h"
 #include <sys/stat.h>
 #include "stdarg.h"
+#include "sdk_malloc.h"
 
-#if 1
 void *malloc(size_t size)
 {
-	return pvPortMalloc(size);
+	return sdk_malloc(size);
 }
 
 void free(void *ptr)
 {
-	vPortFree(ptr);
-}
-#else
-void *__wrap__malloc_r(struct _reent *reent, size_t size)
-{
-	return pvPortMalloc(size);
+	sdk_free(ptr);
 }
 
-void __wrap__free_r(struct _reent *reent, void *ptr)
+void *calloc(size_t nmemb, size_t size)
 {
-	vPortFree(ptr);
+	return sdk_calloc(nmemb, size);
 }
-#endif
+
+void *realloc(void *ptr, size_t size)
+{
+	return sdk_realloc(ptr, size);
+}
+
 int _close(int file)
 {
+	(void)file;
 	return -1;
 }
 
 int _fstat(int file, struct stat *st)
 {
+	(void)file;
+	(void)st;
 	return -1;
 }
 
 int _isatty(int file)
 {
+	(void)file;
 	return 1;
 }
 
 int _lseek(int file, int ptr, int dir)
 {
+	(void)file;
+	(void)ptr;
+	(void)dir;
 	return 0;
 }
 
 int _read(int file, char *ptr, int len)
 {
+	(void)file;
+	(void)ptr;
+	(void)len;
 	return 0;
 }
 
 void _exit(int status)
 {
+	(void)status;
 	while (1) {
-		; // loop forever
+		;
 	}
 }
 
 int _kill(int pid, int sig)
 {
+	(void)pid;
+	(void)sig;
 	return -1;
 }
 
@@ -84,5 +96,5 @@ int _write(int file, const void *ptr, size_t len)
 			len_r++;
 		}
 	}
-	return len_r;
+	return (int)len_r;
 }

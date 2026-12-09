@@ -1,0 +1,395 @@
+/*
+ * POSIX compatibility layer -- uC/OS-III port.
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "posix.h"
+#include "board_init.h"
+#include <os.h>
+
+#define POSIX_TASK_PRIO_BASE 10u
+#define POSIX_STACK_WORDS (CONFIG_POSIX_THREAD_STACK_SIZE / sizeof(CPU_STK))
+
+struct posix_thread {
+	int used;
+	int detached;
+	void *(*entry)(void *);
+	void *arg;
+	void *ret;
+	OS_TCB tcb;
+	CPU_STK stack[POSIX_STACK_WORDS];
+	OS_SEM done;
+};
+
+struct posix_mutex {
+	int used;
+	OS_MUTEX handle;
+};
+
+struct posix_sem {
+	int used;
+	OS_SEM handle;
+};
+
+struct posix_mqueue {
+	int used;
+	OS_Q handle;
+	void *entries[CONFIG_POSIX_MQ_MAXMSG];
+	char buffers[CONFIG_POSIX_MQ_MAXMSG][CONFIG_POSIX_MQ_MSGSIZE];
+	uint8_t busy[CONFIG_POSIX_MQ_MAXMSG];
+};
+
+static struct posix_thread threads[CONFIG_POSIX_MAX_THREADS];
+static struct posix_mutex mutexes[CONFIG_POSIX_MAX_MUTEXES];
+static struct posix_sem sems[CONFIG_POSIX_MAX_SEMAPHORES];
+static struct posix_mqueue mqueues[CONFIG_POSIX_MAX_MQUEUES];
+
+static void posix_task_entry(void *arg)
+{
+	struct posix_thread *t = arg;
+	OS_ERR err;
+	t->ret = t->entry(t->arg);
+	OSSemPost(&t->done, OS_OPT_POST_1, &err);
+	if (t->detached)
+		t->used = 0;
+	OSTaskDel(0, &err);
+}
+
+static struct posix_thread *alloc_thread(void)
+{
+	for (size_t i = 0; i < CONFIG_POSIX_MAX_THREADS; i++) {
+		if (!threads[i].used) {
+			threads[i].used = 1;
+			return &threads[i];
+		}
+	}
+	return NULL;
+}
+
+int rtos_thread_create(rtos_thread_t *thread, const void *attr,
+		   void *(*start_routine)(void *), void *arg)
+{
+	(void)attr;
+	struct posix_thread *t = alloc_thread();
+	if (!t || !start_routine)
+		return -1;
+	t->entry = start_routine;
+	t->arg = arg;
+	t->ret = NULL;
+	t->detached = 0;
+
+	OS_ERR err;
+	OSSemCreate(&t->done, "posix-join", 0, &err);
+	if (err != OS_ERR_NONE) {
+		t->used = 0;
+		return -1;
+	}
+	size_t idx = (size_t)(t - threads);
+	OSTaskCreate(&t->tcb, "posix", posix_task_entry, t,
+		     POSIX_TASK_PRIO_BASE + (OS_PRIO)idx,
+		     t->stack, POSIX_STACK_WORDS / 10u, POSIX_STACK_WORDS,
+		     0, 0, NULL, OS_OPT_TASK_STK_CHK, &err);
+	if (err != OS_ERR_NONE) {
+		OSSemDel(&t->done, OS_OPT_DEL_ALWAYS, &err);
+		t->used = 0;
+		return -1;
+	}
+	*thread = t;
+	return 0;
+}
+
+int rtos_thread_join(rtos_thread_t thread, void **retval)
+{
+	if (!thread || !thread->used)
+		return -1;
+	OS_ERR err;
+	CPU_TS ts;
+	OSSemPend(&thread->done, 0, OS_OPT_PEND_BLOCKING, &ts, &err);
+	if (err != OS_ERR_NONE)
+		return -1;
+	if (retval)
+		*retval = thread->ret;
+	OSSemDel(&thread->done, OS_OPT_DEL_ALWAYS, &err);
+	thread->used = 0;
+	return 0;
+}
+
+int rtos_thread_detach(rtos_thread_t thread)
+{
+	if (!thread || !thread->used)
+		return -1;
+	thread->detached = 1;
+	return 0;
+}
+
+void rtos_thread_exit(void *retval)
+{
+	(void)retval;
+	OS_ERR err;
+	OSTaskDel(0, &err);
+	for (;;)
+		;
+}
+
+int rtos_mutex_init(rtos_mutex_t *mutex, const void *attr)
+{
+	(void)attr;
+	if (!mutex)
+		return -1;
+	for (size_t i = 0; i < CONFIG_POSIX_MAX_MUTEXES; i++) {
+		if (!mutexes[i].used) {
+			OS_ERR err;
+			OSMutexCreate(&mutexes[i].handle, "posix-mutex", &err);
+			if (err != OS_ERR_NONE)
+				return -1;
+			mutexes[i].used = 1;
+			*mutex = &mutexes[i];
+			return 0;
+		}
+	}
+	return -1;
+}
+
+int rtos_mutex_destroy(rtos_mutex_t *mutex)
+{
+	if (!mutex || !*mutex)
+		return -1;
+	OS_ERR err;
+	OSMutexDel(&(*mutex)->handle, OS_OPT_DEL_ALWAYS, &err);
+	(*mutex)->used = 0;
+	*mutex = NULL;
+	return 0;
+}
+
+int rtos_mutex_lock(rtos_mutex_t *mutex)
+{
+	if (!mutex || !*mutex)
+		return -1;
+	OS_ERR err;
+	CPU_TS ts;
+	OSMutexPend(&(*mutex)->handle, 0, OS_OPT_PEND_BLOCKING, &ts, &err);
+	return err == OS_ERR_NONE ? 0 : -1;
+}
+
+int rtos_mutex_unlock(rtos_mutex_t *mutex)
+{
+	if (!mutex || !*mutex)
+		return -1;
+	OS_ERR err;
+	OSMutexPost(&(*mutex)->handle, OS_OPT_POST_NONE, &err);
+	return err == OS_ERR_NONE ? 0 : -1;
+}
+
+int rtos_sem_init(rtos_sem_t *sem, int pshared, unsigned int value)
+{
+	(void)pshared;
+	if (!sem)
+		return -1;
+	for (size_t i = 0; i < CONFIG_POSIX_MAX_SEMAPHORES; i++) {
+		if (!sems[i].used) {
+			OS_ERR err;
+			OSSemCreate(&sems[i].handle, "posix-sem", value, &err);
+			if (err != OS_ERR_NONE)
+				return -1;
+			sems[i].used = 1;
+			*sem = &sems[i];
+			return 0;
+		}
+	}
+	return -1;
+}
+
+int rtos_sem_destroy(rtos_sem_t *sem)
+{
+	if (!sem || !*sem)
+		return -1;
+	OS_ERR err;
+	OSSemDel(&(*sem)->handle, OS_OPT_DEL_ALWAYS, &err);
+	(*sem)->used = 0;
+	*sem = NULL;
+	return 0;
+}
+
+int rtos_sem_wait(rtos_sem_t *sem)
+{
+	if (!sem || !*sem)
+		return -1;
+	OS_ERR err;
+	CPU_TS ts;
+	OSSemPend(&(*sem)->handle, 0, OS_OPT_PEND_BLOCKING, &ts, &err);
+	return err == OS_ERR_NONE ? 0 : -1;
+}
+
+int rtos_sem_trywait(rtos_sem_t *sem)
+{
+	if (!sem || !*sem)
+		return -1;
+	OS_ERR err;
+	CPU_TS ts;
+	OSSemPend(&(*sem)->handle, 0, OS_OPT_PEND_NON_BLOCKING, &ts, &err);
+	return err == OS_ERR_NONE ? 0 : -1;
+}
+
+int rtos_sem_post(rtos_sem_t *sem)
+{
+	if (!sem || !*sem)
+		return -1;
+	OS_ERR err;
+	OSSemPost(&(*sem)->handle, OS_OPT_POST_1, &err);
+	return err == OS_ERR_NONE ? 0 : -1;
+}
+
+rtos_mqd_t rtos_mq_open(const char *name, int oflag, ...)
+{
+	(void)name;
+	(void)oflag;
+	for (size_t i = 0; i < CONFIG_POSIX_MAX_MQUEUES; i++) {
+		if (!mqueues[i].used) {
+			OS_ERR err;
+			OSQCreate(&mqueues[i].handle, "posix-mq",
+				  CONFIG_POSIX_MQ_MAXMSG, &err);
+			if (err != OS_ERR_NONE)
+				return NULL;
+			for (size_t j = 0; j < CONFIG_POSIX_MQ_MAXMSG; j++)
+				mqueues[i].busy[j] = 0;
+			mqueues[i].used = 1;
+			return &mqueues[i];
+		}
+	}
+	return NULL;
+}
+
+int rtos_mq_close(rtos_mqd_t mqdes)
+{
+	if (!mqdes)
+		return -1;
+	OS_ERR err;
+	OSQDel(&mqdes->handle, OS_OPT_DEL_ALWAYS, &err);
+	mqdes->used = 0;
+	return 0;
+}
+
+int rtos_mq_unlink(const char *name)
+{
+	(void)name;
+	return 0;
+}
+
+int rtos_mq_send(rtos_mqd_t mqdes, const char *msg_ptr, size_t msg_len,
+	    unsigned int msg_prio)
+{
+	(void)msg_prio;
+	if (!mqdes || !msg_ptr || !mqdes->used)
+		return -1;
+	if (msg_len > CONFIG_POSIX_MQ_MSGSIZE)
+		msg_len = CONFIG_POSIX_MQ_MSGSIZE;
+	for (size_t i = 0; i < CONFIG_POSIX_MQ_MAXMSG; i++) {
+		if (!mqdes->busy[i]) {
+			mqdes->busy[i] = 1;
+			for (size_t j = 0; j < msg_len; j++)
+				mqdes->buffers[i][j] = msg_ptr[j];
+			OS_ERR err;
+			OSQPost(&mqdes->handle, mqdes->buffers[i],
+				(OS_MSG_SIZE)msg_len, OS_OPT_POST_FIFO, &err);
+			if (err != OS_ERR_NONE) {
+				mqdes->busy[i] = 0;
+				return -1;
+			}
+			return 0;
+		}
+	}
+	return -1;
+}
+
+long rtos_mq_receive(rtos_mqd_t mqdes, char *msg_ptr, size_t msg_len,
+		unsigned int *msg_prio)
+{
+	(void)msg_prio;
+	if (!mqdes || !msg_ptr || !mqdes->used)
+		return -1;
+	if (msg_len < CONFIG_POSIX_MQ_MSGSIZE)
+		return -1;
+	OS_ERR err;
+	OS_MSG_SIZE size;
+	CPU_TS ts;
+	char *buf = OSQPend(&mqdes->handle, 0, OS_OPT_PEND_BLOCKING,
+			    &size, &ts, &err);
+	if (err != OS_ERR_NONE || !buf)
+		return -1;
+	for (size_t i = 0; i < CONFIG_POSIX_MQ_MSGSIZE; i++)
+		msg_ptr[i] = buf[i];
+	for (size_t i = 0; i < CONFIG_POSIX_MQ_MAXMSG; i++) {
+		if (buf == mqdes->buffers[i]) {
+			mqdes->busy[i] = 0;
+			break;
+		}
+	}
+	return (long)size;
+}
+
+int rtos_clock_gettime(int clock_id, struct rtos_timespec *tp)
+{
+	(void)clock_id;
+	if (!tp)
+		return -1;
+	OS_ERR err;
+	OS_TICK ticks = OSTimeGet(&err);
+	uint32_t ms = (uint32_t)((uint64_t)ticks * 1000u / OSCfg_TickRate_Hz);
+	tp->tv_sec = (posix_time_t)(ms / 1000u);
+	tp->tv_nsec = (long)((ms % 1000u) * 1000000u);
+	return 0;
+}
+
+int rtos_nanosleep(const struct rtos_timespec *req, struct rtos_timespec *rem)
+{
+	(void)rem;
+	if (!req)
+		return -1;
+	uint32_t ms = (uint32_t)req->tv_sec * 1000u +
+		      (uint32_t)req->tv_nsec / 1000000u;
+	OS_TICK ticks = (OS_TICK)(ms * OSCfg_TickRate_Hz / 1000u);
+	if (ticks == 0 && (ms > 0 || req->tv_nsec > 0))
+		ticks = 1;
+	OS_ERR err;
+	OSTimeDly(ticks, OS_OPT_TIME_DLY, &err);
+	return 0;
+}
+
+int rtos_usleep(unsigned int usec)
+{
+	OS_TICK ticks = (OS_TICK)(usec * OSCfg_TickRate_Hz / 1000000u);
+	if (ticks == 0 && usec > 0)
+		ticks = 1;
+	OS_ERR err;
+	OSTimeDly(ticks, OS_OPT_TIME_DLY, &err);
+	return 0;
+}
+
+static void posix_main_task(void *arg)
+{
+	OS_CPU_SysTickInitFreq((CPU_INT32U)SystemCoreClock);
+	int (*entry)(void) = arg;
+	entry();
+	OS_ERR err;
+	OSTaskDel(0, &err);
+}
+
+void rtos_kernel_init(void)
+{
+	CPU_Init();
+	OS_ERR err;
+	OSInit(&err);
+}
+
+void rtos_kernel_run(int (*entry)(void))
+{
+	static OS_TCB tcb;
+	static CPU_STK stack[POSIX_STACK_WORDS];
+	OS_ERR err;
+	OSTaskCreate(&tcb, "main", posix_main_task, (void *)entry,
+		     POSIX_TASK_PRIO_BASE - 1u, stack, POSIX_STACK_WORDS / 10u,
+		     POSIX_STACK_WORDS, 0, 0, NULL, OS_OPT_TASK_STK_CHK, &err);
+	OSStart(&err);
+	for (;;)
+		;
+}

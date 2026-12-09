@@ -19,3 +19,6 @@ add_link_objs("${SOURCE_FILES}")
 
 # Link the SDK include interface so arch sources can find SDK headers
 target_link_libraries(${CUR_LIB} PUBLIC arch__${ARCH})
+if(SDK_KERNEL_LIB)
+	target_link_libraries(${CUR_LIB} PUBLIC ${SDK_KERNEL_LIB})
+endif()

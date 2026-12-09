@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+#
+# SDK west wrapper.
+#
+# Upstream west has a built-in `west config` command (settings management).
+# A west extension command cannot override a built-in command, so the SDK
+# ships this wrapper instead.  Put scripts/ early in PATH:
+#
+#     export PATH="$PWD/scripts:$PATH"
+#     west config
+#
+# Compatibility rule:
+#   * `west config` with no upstream settings syntax -> SDK single-level
+#     defconfig selector (then builds it).
+#   * `west config --list|-l|-h|--help|--get|--set|--unset|--delete|
+#     --global|--local|--system|key value ...` -> forwarded to the real west
+#     if installed, otherwise a helpful error is printed.
+#
+# Also supports `west build` (delegates to the selected defconfig) and forwards
+# every other command to the real west.
+
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SDK_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REAL_WEST="${WEST_REAL:-}"
+
+if [ -z "${REAL_WEST}" ]; then
+    REAL_WEST="$(command -v west 2>/dev/null || true)"
+    if [ -n "${REAL_WEST}" ] && [ "${REAL_WEST}" = "${SCRIPT_DIR}/west" ]; then
+        REAL_WEST=""
+    fi
+fi
+
+forward_real_west() {
+    if [ -n "${REAL_WEST}" ]; then
+        exec "${REAL_WEST}" "$@"
+    fi
+    echo "This SDK ships a west wrapper, but no upstream west is installed." >&2
+    echo "Install it with: python3 -m pip install --user west" >&2
+    echo "Then re-run: west $*" >&2
+    exit 127
+}
+
+if [ "$#" -eq 0 ]; then
+    echo "RTOS-SDK west wrapper"
+    echo "  west config [-c NAME] [--list]   select/build a defconfig"
+    echo "  west build [-b NAME] [-p]        build selected defconfig"
+    echo "  west <other...>                  forwarded to upstream west"
+    exit 0
+fi
+
+cmd="$1"
+shift
+
+case "${cmd}" in
+    config)
+        # Preserve upstream settings-management syntax.
+        case "${1:-}" in
+            -h|--help|-l|--list|--get|--set|--unset|--delete|--global|--local|--system)
+                forward_real_west config "$@"
+                ;;
+        esac
+        exec python3 "${SCRIPT_DIR}/west_config.py" "$@"
+        ;;
+    build)
+        exec python3 "${SCRIPT_DIR}/west_build.py" "$@"
+        ;;
+    *)
+        forward_real_west "${cmd}" "$@"
+        ;;
+esac

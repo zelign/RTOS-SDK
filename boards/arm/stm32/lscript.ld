@@ -77,6 +77,15 @@ SECTIONS
 		*(.rodata*)
         . = ALIGN(4);
 	} >FLASH
+	.device :
+	{
+		. = ALIGN(4);
+		_device_start = .;
+		KEEP(*(.device))
+		_device_end = .;
+		. = ALIGN(4);
+	} >FLASH
+
 	.init_call :
 	{
 		. = ALIGN(4);

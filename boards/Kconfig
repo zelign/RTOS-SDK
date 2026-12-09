@@ -1,130 +1,134 @@
-#define the first choice enter
 choice
-	prompt "Select a board"
+	prompt "Board vendor"
+	default STM32
 
-#if define CONFIG_ARM32 then select the boards that architecture is arm32
-if ARM32
 config STM32
-	bool "The Stm32 series boards"
-    depends on Cortex_M3 || Cortex_M4
-#if the boards is stm32 series
-if STM32
-if Cortex_M3
-choice
-	prompt "Stm32 Cortex-M3 series boards"
-	default F103_ZGT6
+	bool "STMicroelectronics STM32"
+	depends on ARM32
 
-config F103_ZET6
-	bool "Stm32F103ZET6 support"
-config F103_ZGT6
-	bool "Stm32F103ZGT6 support"
-endchoice #"Stm32 Cortex-M3 series boards"
+config NXP
+	bool "NXP"
+	depends on ARM32
+endchoice
+
+if STM32
+
+if Cortex_M3
+
+choice
+	prompt "STM32 Cortex-M3 boards"
+	default F103_Z100MINI
+
+config F103_Z100MINI
+	bool "普中 F103 Z100 Mini (STM32F103ZET6)"
+
+endchoice
 
 config BOARD_VERSION
 	string
-    default "f103zet6" if F103_ZET6
-    default "f103zgt6" if F103_ZGT6
-	help
-	  The STmicro series boards support
+	default "f103z100mini" if F103_Z100MINI
 
-endif #endif Cortex_M3
+config SOC_STM32F1
+	bool
+	default y if F103_Z100MINI
 
+endif # Cortex_M3
 
 if Cortex_M4
+
 choice
-	prompt "Stm32 Cortex-M4 series boards"
+	prompt "STM32 Cortex-M4 boards"
 	default F407_ZGT6
 
-config F407_ZET6
-	bool "Stm32F407ZET6 support"
 config F407_ZGT6
-	bool "Stm32F407ZGT6 support"
-endchoice #"Stm32 Cortex-M4 series boards"
+	bool "STM32F407ZGT6"
+
+config F407_ZET6
+	bool "STM32F407ZET6"
+
+endchoice
 
 config BOARD_VERSION
 	string
 	default "f407zgt6" if F407_ZGT6
-    default "f407zet6" if F407_ZET6
-	help
-	  The STmicro series boards support
-endif #Cortex_M4
+	default "f407zet6" if F407_ZET6
 
+config SOC_STM32F4
+	bool
+	default y if F407_ZGT6 || F407_ZET6
+
+endif # Cortex_M4
 
 config BOARD_NAME
 	string
-    default "stm32" if STM32
-	help
-	  Board name
-endif #endif STM32
+	default "stm32"
 
+config BOARD
+	string
+	default "f103z100mini" if F103_Z100MINI
+	default "f407zgt6" if F407_ZGT6
+	default "f407zet6" if F407_ZET6
 
-config NXP
-    bool "The NXP series boards"
-    depends on Cortex_A7
+config BOARD_HAS_USB_FS
+	bool
+	default y if F103_Z100MINI || F407_ZGT6 || F407_ZET6
+
+config BOARD_HAS_SDIO
+	bool
+	default y if F103_Z100MINI
+
+endif # STM32
 
 if NXP
+
 if Cortex_A7
-#select nxp series boards
+
 choice
-    prompt "NXP series boards"
+	prompt "NXP boards"
+	default IMX6ULL
 
 config IMX6ULL
-    bool "I.MX6ULL board support"
-endchoice #"NXP series boards"
+	bool "i.MX6ULL"
+
+endchoice
 
 config BOARD_VERSION
 	string
 	default "imx6ull" if IMX6ULL
-	help
-	  The NXP series boards support
-endif #endif Cortex_A7
-
 
 config BOARD_NAME
 	string
-    default "nxp" if NXP
-	help
-	  Board name
-endif #endif NXP
+	default "nxp"
 
-
-endif #endif ARM32
-
+endif
+endif
 
 if MCS_51
-config STC
-    bool "The STC series boards"
-    depends on MCS_51
 
-if STC
 choice
-    prompt "STC series boards"
+	prompt "STC 8051 boards"
+	default STC_89C52
+
 config STC_89C51
-    bool "The Stc 89c51 suppport"
+	bool "STC89C51"
 config STC_89C52
-    bool "The Stc 89c52 suppport"
+	bool "STC89C52"
 config STC_89C51RC
-    bool "The Stc 89c51rc suppport"
+	bool "STC89C51RC"
 config STC_89C52RC
-    bool "The Stc 89c52rc suppport"
+	bool "STC89C52RC"
 
 endchoice
+
+config BOARD_NAME
+	string
+	default "stc"
 
 config BOARD_VERSION
 	string
 	default "89c51" if STC_89C51
-    default "89c52" if STC_89C52
-    default "89c51rc" if STC_89C51RC
-    default "89c52rc" if STC_89C52RC
-	help
-	  The STC series boards support
-config BOARD_NAME
-	string
-    default "stc" if STC
-	help
-	  Board name
+	default "89c52" if STC_89C52
+	default "89c51rc" if STC_89C51RC
+	default "89c52rc" if STC_89C52RC
 
-endif #endif STC
-endif #endif MCS_51
-
-endchoice
+endif

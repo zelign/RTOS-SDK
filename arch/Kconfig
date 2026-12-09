@@ -1,102 +1,67 @@
 choice
-	prompt "Select Architecture and set compiler"
+	prompt "Architecture"
 	default ARM32
 
 config ARM32
-	bool "ARM (32-bit architecture)"
+	bool "ARM 32-bit"
+
+config ARM64
+	bool "ARM 64-bit"
+
+config MCS_51
+	bool "MCS-51"
+endchoice
 
 if ARM32
-choice
-	prompt "Select ARM Core"
-	default Cortex_M4
 
-config Cortex_M4
-	bool "ARM cortex-M4 Core"
+choice
+	prompt "ARM core"
+	default Cortex_M3
 
 config Cortex_M3
-	bool "ARM cortex-M3 Core"
+	bool "ARM Cortex-M3"
+
+config Cortex_M4
+	bool "ARM Cortex-M4"
 
 config Cortex_A7
-	bool "ARM cortex-A7 Core"
-
+	bool "ARM Cortex-A7"
 endchoice
 
 config CHIP_ARCH
 	string
 	default "cortex-M3" if Cortex_M3
 	default "cortex-M4" if Cortex_M4
-	help
-	  Select the ARM Core architecture.
-
-endif
-
-config ARM64
-	bool "ARM64 (64-bit architecture)"
-
-if ARM64
-choice
-	prompt "Select ARM64 Core"
-	default Cortex_A75
-
-config Cortex_A75
-	bool "ARM cortex-A75 Core"
-
-config Cortex_A35
-	bool "ARM cortex-A35 Core"
-
-endchoice
-
-config CHIP_ARCH
-	string
-	default "cortex-A35" if Cortex_A35
-	default "cortex-A75" if Cortex_A75
-	help
-	  Select the ARM64 Core architecture.
-endif
-
-config MCS_51
-	bool "MCS-51 series"
-
-if MCS_51
-choice
-	prompt "Select MCS-51 Core"
-	default C_8051
-
-config C_8051
-	bool "MCS-51 series Core"
-endchoice
-
-config CHIP_ARCH
-	string
-	default "8051" if C_8051
-	help
-	  Select the MCS-51 series Core architecture.
-endif
-
-endchoice
+	default "cortex-A7" if Cortex_A7
 
 config CPU
 	string
-	default "-mcpu=cortex-m4" if Cortex_M4
 	default "-mcpu=cortex-m3" if Cortex_M3
+	default "-mcpu=cortex-m4" if Cortex_M4
 
 config FPU
 	string
+	default "" if Cortex_M3
 	default "-mfpu=fpv4-sp-d16" if Cortex_M4
 
 config FLOAT_ABI
 	string
+	default "-mfloat-abi=soft" if Cortex_M3
 	default "-mfloat-abi=hard" if Cortex_M4
+
 config INSTRCTION_SET
 	string
-	default "-mthumb" if Cortex_M4 || Cortex_M3
+	default "-mthumb" if Cortex_M3 || Cortex_M4
 
-config VERBOSE
-	bool "Verbose build output"
-	default n
+config SYS_CLOCK_HZ
+	int "System clock (Hz)"
+	default 72000000 if Cortex_M3
+	default 168000000 if Cortex_M4
+	help
+	  Frequency used by the kernel tick and delay helpers.
 
 choice
-	prompt "Select the Across Toolchain"
+	prompt "Toolchain"
 	default ARM_NONE_EABI
 
 config ARM_NONE_EABI
@@ -105,52 +70,41 @@ endchoice
 
 config COMPILER
 	string
-	default "arm-none-eabi" if ARM32
-	help
-	  Across Toolchain
+	default "arm-none-eabi" if ARM_NONE_EABI
 
 choice
-	prompt "Whether use standard libraries"
+	prompt "Standard library"
 	default NO_STD_LIBS
 
 config USE_STD_LIBS
-	bool "YES"
+	bool "Use the toolchain C library"
 
 config NO_STD_LIBS
-	bool "No"
-
-endchoice
-
-choice
-	prompt "Selet optimization level"
-	default OPTIMIZATION_O2
-
-config OPTIMIZATION_O0
-	bool "-O0"
-
-config OPTIMIZATION_O1
-	bool "-O1"
-
-config OPTIMIZATION_O2
-	bool "-O2"
-
-config OPTIMIZATION_O3
-	bool "-O3"
-
-config OPTIMIZATION_Os
-	bool "-Os"
-
-config OPTIMIZATION_Ofast
-	bool "-Ofast"
-
-config OPTIMIZATION_Og
-	bool "-Og"
-
+	bool "No toolchain C library (SDK libc)"
 endchoice
 
 config STD_LIBS
 	string
 	default "-nostdlib" if NO_STD_LIBS
+	default "" if USE_STD_LIBS
+
+choice
+	prompt "Optimization"
+	default OPTIMIZATION_O2
+
+config OPTIMIZATION_O0
+	bool "-O0"
+config OPTIMIZATION_O1
+	bool "-O1"
+config OPTIMIZATION_O2
+	bool "-O2"
+config OPTIMIZATION_O3
+	bool "-O3"
+config OPTIMIZATION_Os
+	bool "-Os"
+config OPTIMIZATION_Og
+	bool "-Og"
+endchoice
 
 config OPTIMIZATION_PEVEL
 	string
@@ -159,5 +113,10 @@ config OPTIMIZATION_PEVEL
 	default "-O2" if OPTIMIZATION_O2
 	default "-O3" if OPTIMIZATION_O3
 	default "-Os" if OPTIMIZATION_Os
-	default "-Ofast" if OPTIMIZATION_Ofast
 	default "-Og" if OPTIMIZATION_Og
+
+config VERBOSE
+	bool "Verbose build output"
+	default n
+
+endif # ARM32

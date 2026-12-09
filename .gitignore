@@ -4,3 +4,8 @@ output/
 .DS_Store
 scripts/__pycache__
 cscope.*
+.west/config
+
+# Third-party sources are reproducible from west.yml.
+third_party/*
+!third_party/README.md

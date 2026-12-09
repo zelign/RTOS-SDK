@@ -7,7 +7,6 @@
 #ifndef __CORTEX_M4_H__
 #define __CORTEX_M4_H__
 
-#include "board_init.h"
 #ifdef STM32_F407ZGT6
 /********************* Define the NVIC register ***********************/
 #define PRIORITY_MAX_BIT_NUM 4

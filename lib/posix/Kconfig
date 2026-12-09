@@ -1,0 +1,46 @@
+config POSIX
+	bool "POSIX compatibility layer"
+	depends on !KERNEL_NONE
+	default y
+	help
+	  Unified pthread/mutex/semaphore/message-queue/clock API implemented
+	  on top of the selected kernel.  Only one kernel port is compiled.
+
+if POSIX
+
+config POSIX_MAX_THREADS
+	int "Maximum POSIX threads"
+	default 8
+	range 2 32
+
+config POSIX_MAX_MUTEXES
+	int "Maximum POSIX mutexes"
+	default 8
+	range 2 32
+
+config POSIX_MAX_SEMAPHORES
+	int "Maximum POSIX semaphores"
+	default 8
+	range 2 32
+
+config POSIX_MAX_MQUEUES
+	int "Maximum POSIX message queues"
+	default 4
+	range 1 16
+
+config POSIX_THREAD_STACK_SIZE
+	int "POSIX thread stack size (bytes)"
+	default 1024
+	range 256 16384
+
+config POSIX_MQ_MAXMSG
+	int "Messages per POSIX message queue"
+	default 8
+	range 1 32
+
+config POSIX_MQ_MSGSIZE
+	int "POSIX message size (bytes)"
+	default 32
+	range 4 256
+
+endif

@@ -1,31 +1,89 @@
-rsource "flash/Kconfig"
-config CLOCK
-    bool "clock support"
-    default y
-config GPIO
-    bool "gpio support"
-    default y
-config LED
-    bool "led support"
-    default y
-config KEY
-    bool "key support"
-    default y
-config USART
-    bool "USART support"
-    default y
-if USART
+menu "Driver features"
 
+config CLOCK
+	bool "Clock control"
+	default y
+
+config GPIO
+	bool "GPIO"
+	default y
+
+config LED
+	bool "LED"
+	depends on GPIO
+	default y
+
+config KEY
+	bool "Keys"
+	depends on GPIO
+	default y
+
+config USART
+	bool "USART"
+	default y
+
+if USART
 choice
-    prompt "Choose trigger mode"
-    default USART_LOOP_TRIGGER
+	prompt "USART trigger mode"
+	default USART_LOOP_TRIGGER
 config USART_LOOP_TRIGGER
-    bool "loop trigger"
+	bool "Polling"
 config USART_IRQ_TRIGGER
-    bool "irq trigger"
+	bool "Interrupt driven"
 endchoice
+
+config USART_BAUD_RATE
+	int "USART baud rate"
+	default 115200
+	range 1200 4000000
 endif
 
 config SPI
-    bool "SPI support"
-    default y
+	bool "SPI"
+	default y
+
+config I2C
+	bool "I2C"
+	default y
+
+config FLASH
+	bool "SPI flash"
+	depends on SPI
+	default y
+
+source "drivers/flash/Kconfig"
+
+config SDIO
+	bool "SDIO / TF card"
+	default y
+
+config NRF24L01
+	bool "nRF24L01 2.4GHz transceiver"
+	depends on SPI
+	default n
+
+config LCD_FSMC
+	bool "FSMC LCD bus"
+	default n
+
+config TOUCH_XPT2046
+	bool "XPT2046 resistive touch"
+	default n
+
+config USB_DC
+	bool "STM32 USB device controller"
+	default n
+
+config RTC
+	bool "RTC"
+	default n
+
+config WWDG
+	bool "Window watchdog"
+	default n
+
+config ADC
+	bool "ADC"
+	default n
+
+endmenu

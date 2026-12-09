@@ -7,10 +7,11 @@
 #ifndef __NVIC_H__
 #define __NVIC_H__
 
-#include "board_init.h"
 #include "system.h"
 
-#ifdef STM32_F407ZGT6
+#if defined(CONFIG_SOC_STM32F1) || defined(STM32_F103ZET6)
+#include "cortex-M3.h"
+#elif defined(STM32_F407ZGT6)
 #include "cortex_M4.h"
 #endif
 

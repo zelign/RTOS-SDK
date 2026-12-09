@@ -1,11 +1,19 @@
 set(SOURCE_FILES
 	${CMAKE_CURRENT_SOURCE_DIR}/boot_main.c
-	${CMAKE_CURRENT_SOURCE_DIR}/boot.S
 	${CMAKE_CURRENT_SOURCE_DIR}/initcall.c
-	${CMAKE_CURRENT_SOURCE_DIR}/mem_init.c
 	${CMAKE_CURRENT_SOURCE_DIR}/nvic.c
 	${CMAKE_CURRENT_SOURCE_DIR}/systick.c
 )
+
+if(CONFIG_SOC_STM32F1)
+	list(APPEND SOURCE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/startup_stm32f103.S)
+	target_include_directories(${CUR_LIB} PUBLIC
+		${SDK_DIR}/third_party/cmsis_core/CMSIS/Core/Include
+		${SDK_DIR}/third_party/cmsis_device_f1/Include
+	)
+else()
+	list(APPEND SOURCE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/boot.S)
+endif()
 
 set(INCLUDE_DIRS
 	${CMAKE_CURRENT_SOURCE_DIR}/include

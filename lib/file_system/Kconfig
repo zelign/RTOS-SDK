@@ -1,0 +1,65 @@
+config FS
+	bool "File system"
+	default n
+
+if FS
+
+choice
+	prompt "File system"
+	default FS_LITTLEFS
+config FS_LITTLEFS
+	bool "littlefs"
+config FS_FATFS
+	bool "FatFs"
+config FS_FILEX
+	bool "Eclipse FileX"
+endchoice
+
+config FS_NAME
+	string
+	default "littlefs" if FS_LITTLEFS
+	default "fatfs" if FS_FATFS
+	default "filex" if FS_FILEX
+
+choice
+	prompt "File system media"
+	default FS_MEDIA_RAM
+config FS_MEDIA_RAM
+	bool "RAM disk"
+config FS_MEDIA_SPI_FLASH
+	bool "SPI NOR flash partition"
+	depends on FLASH
+config FS_MEDIA_SD
+	bool "SD card"
+	depends on SDIO
+endchoice
+
+config FS_MEDIA
+	string
+	default "ram" if FS_MEDIA_RAM
+	default "spi_flash" if FS_MEDIA_SPI_FLASH
+	default "sd" if FS_MEDIA_SD
+
+config FS_RAM_DISK_SIZE
+	int "RAM disk size (bytes)"
+	default 65536
+	depends on FS_MEDIA_RAM
+	range 4096 1048576
+
+config FS_PARTITION_OFFSET
+	hex "File system partition offset"
+	default 0x100000
+	depends on FS_MEDIA_SPI_FLASH || FS_MEDIA_SD
+
+config FS_PARTITION_SIZE
+	hex "File system partition size in bytes"
+	default 0x400000
+	depends on FS_MEDIA_SPI_FLASH || FS_MEDIA_SD
+
+config FILEX_SECTOR_SIZE
+	int "FileX sector size"
+	default 512
+	depends on FS_FILEX
+	range 128 4096
+
+endif

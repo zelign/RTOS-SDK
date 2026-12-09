@@ -1,30 +1,20 @@
+# Retained for compatibility with existing SDK CMake files.
+#
+# Products link ${LINK_LIBS} with --whole-archive, so source objects belonging
+# to SDK libraries (including initcall/device sections) are always pulled in.
+# Listing individual object files here would be redundant and fragile across
+# toolchains that use a different object suffix.
 function(add_link_objs para)
-	set(source_files "${para} ${ARGN}")
-	get_target_property(CUR_LIB_DIR ${CUR_LIB} CUR_LIB_DIR)
-	foreach(f ${source_files})
-		get_filename_component(file_name "${f}" NAME)
-		get_filename_component(file_dir "${f}" DIRECTORY)
-		string(STRIP "${file_name}" file_name)
-		string(STRIP "${file_dir}" file_dir)
-		if(${CUR_LIB_DIR} STREQUAL ${CMAKE_CURRENT_LIST_DIR})
-			string(REPLACE "${SDK_DIR}/" "" CUR_SOURCE_DIR "${CUR_LIB_DIR}")
-			set(obj_file "${OBJ_DIR}/${CUR_SOURCE_DIR}/CMakeFiles/${CUR_LIB}.dir/${file_name}.obj")
-		else()
-			string(REPLACE "${CUR_LIB_DIR}/" "" CUR_LIST_DIR "${file_dir}")
-			# string(REPLACE "${CUR_LIB_DIR}/" "" CUR_LIST_DIR "${CMAKE_CURRENT_LIST_DIR}")
-			string(REPLACE "${SDK_DIR}/" "" CUR_SOURCE_DIR "${CUR_LIB_DIR}")
-			set(obj_file "${OBJ_DIR}/${CUR_SOURCE_DIR}/CMakeFiles/${CUR_LIB}.dir/${CUR_LIST_DIR}/${file_name}.obj")
-		endif()
-		set(LINK_OBJS "${LINK_OBJS};${obj_file}" CACHE INTERNAL "")
-	endforeach()
+	set(_unused "${para} ${ARGN}")
 endfunction()
 
 function(add_link_libs para)
 	get_target_property(_type ${para} TYPE)
 	message(STATUS "${_type}: ${para}")
-	get_target_property(CUR_LIB_DIR ${para} CUR_LIB_DIR)
-	string(REPLACE "${SDK_DIR}/" "" CUR_SOURCE_DIR "${CUR_LIB_DIR}")
-	set(LINK_LIBS "${LINK_LIBS};${para}" CACHE INTERNAL "")
+	list(FIND LINK_LIBS "${para}" _idx)
+	if(_idx EQUAL -1)
+		set(LINK_LIBS "${LINK_LIBS};${para}" CACHE INTERNAL "")
+	endif()
 endfunction()
 
 function(add_link_ifs para)

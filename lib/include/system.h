@@ -53,9 +53,16 @@ void _npf_putc(int c, void *priv);
 #define NULL ((void *)0)
 
 typedef enum _bool {
-	ENABLE = 1,
-	DISABLE = 0,
+	SDK_ENABLE = 1,
+	SDK_DISABLE = 0,
 } bool;
+
+#ifndef ENABLE
+#define ENABLE 1
+#endif
+#ifndef DISABLE
+#define DISABLE 0
+#endif
 
 enum {
 	FALSE = 0,

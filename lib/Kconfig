@@ -1,93 +1,42 @@
+menu "Library features"
 
 config CLI_LIB
-    bool "Command line support"
-    default y
+	bool "Command line support"
+	default n
 
 if CLI_LIB
-
 choice
-    prompt "Cli Selection"
-    default FREERTOS_CLI
+	prompt "CLI implementation"
+	default FREERTOS_CLI
 config FREERTOS_CLI
-    bool "FreeRTOS provide cli"
+	bool "FreeRTOS+CLI"
 config LINUX_CLI
-    bool "Linux support cli"
+	bool "Linux-style CLI"
 endchoice
 config CLI
-    string
-    default "FreeRTOS_CLI" if FREERTOS_CLI
-    default "Linux_CLI" if LINUX_CLI
-    help
-      CLI name
+	string
+	default "FreeRTOS_CLI" if FREERTOS_CLI
+	default "Linux_CLI" if LINUX_CLI
 endif
 
 config SIM_LIBC
-    bool "Simon provided libc"
-    default y
-config FLASH_CMD
-    bool "flash command support"
-    default y
-
-config FS
-    bool "File System support"
-if FS
-choice
-    prompt "Select a file system"
-config FAT
-    bool "Fat filesystem format"
-if FAT
-choice
-    prompt "Select a Fat filesysten"
-config FILEX
-    bool "FileX system"
-if FILEX
-    config SECTOR_SIZE
-        int "media bytes of sector size"
-        default 256
-        range 256 1024
-endif
-endchoice
-endif
-
-config EXT
-    bool "Ext filesystem format"
-
-config LOG_FS
-    bool "Log Structure filesystem"
-if LOG_FS
-choice
-    prompt "Select a Log-Structure filesystem"
-config LITTLEFS
-    bool "little fs filesystem"
-endchoice
-endif
-
-endchoice
-endif
+	bool "SDK C library (printf, malloc, string)"
+	default y
 
 config NANO_PRINTF
-    bool "Nano printf support"
-    default n
+	bool "nanoprintf backend"
+	depends on SIM_LIBC
+	default n
 
-config USB_LIB
-    bool "USB support"
-    default y
+config LIBC_HEAP_SIZE
+	int "SDK libc heap size (bytes)"
+	depends on SIM_LIBC
+	default 16384
+	range 2048 262144
 
-if USB_LIB
+source "lib/posix/Kconfig"
+source "lib/usb/Kconfig"
+source "lib/file_system/Kconfig"
+source "lib/settings/Kconfig"
 
-choice
-    prompt "USB Libraries Selection"
-    default STM32_USB_LIB
-
-config STM32_USB_LIB
-    bool "STMicro USB library"
-config Cherry_USB_LIB
-    bool "Cherry USB library"
-endchoice
-config USB
-    string
-    default STM32_USB if STM32_USB_LIB
-    default "Cheery_USB" if Cherry_USB_LIB
-    help
-      USB lib name
-endif
+endmenu

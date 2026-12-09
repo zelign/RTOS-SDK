@@ -1,0 +1,42 @@
+config USB
+	bool "USB protocol stack"
+	depends on USB_DC
+	default n
+
+if USB
+
+choice
+	prompt "USB stack"
+	default USB_CHERRYUSB
+config USB_CHERRYUSB
+	bool "CherryUSB"
+config USB_TINYUSB
+	bool "TinyUSB"
+endchoice
+
+config USB_STACK
+	string
+	default "cherryusb" if USB_CHERRYUSB
+	default "tinyusb" if USB_TINYUSB
+
+config USB_CDC_ACM
+	bool "CDC ACM (virtual serial port)"
+	default y
+
+config USB_VID
+	hex "USB vendor ID"
+	default 0x0483
+
+config USB_PID
+	hex "USB product ID"
+	default 0x5740
+
+config USB_STRING_MANUFACTURER
+	string "USB manufacturer string"
+	default "RTOS-SDK"
+
+config USB_STRING_PRODUCT
+	string "USB product string"
+	default "RTOS-SDK CDC"
+
+endif

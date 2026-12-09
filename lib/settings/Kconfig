@@ -1,0 +1,41 @@
+config FLASHDB
+	bool "FlashDB key-value/time-series database"
+	default n
+	help
+	  FlashDB is fetched from GitHub and built from
+	  third_party/flashdb.  It uses the project-side FAL flash port.
+
+if FLASHDB
+config FLASHDB_KVDB
+	bool "FlashDB KVDB"
+	default y
+config FLASHDB_TSDB
+	bool "FlashDB TSDB"
+	default n
+config FLASHDB_PARTITION
+	string "FlashDB partition name"
+	default "settings"
+endif
+
+config SETTINGS
+	bool "Settings key/value store"
+	default n
+	help
+	  Minimal settings API.  The default backend stores values in FlashDB
+	  KVDB; a RAM backend is provided for host/tests.
+	depends on FLASHDB
+	default y if FLASHDB
+
+if SETTINGS
+config SETTINGS_BACKEND_FLASHDB
+	bool "Use FlashDB as settings backend"
+	default y
+config SETTINGS_MAX_VALUE_SIZE
+	int "Maximum value size (bytes)"
+	default 128
+	range 16 1024
+config SETTINGS_KEY_SIZE
+	int "Maximum key size (bytes)"
+	default 32
+	range 8 128
+endif

@@ -1,0 +1,71 @@
+# West manifest for the RTOS-SDK.
+#
+# This manifest pins every third-party component used by the SDK.  The
+# repositories are fetched into third_party/ by `make fetch` (scripts/
+# fetch_third_party.py) or by `west update` when a real upstream west is
+# installed.  The checked-in project code never depends on a floating branch.
+manifest:
+  version: "0.13"
+
+  projects:
+    - name: cmsis_core
+      path: third_party/cmsis_core
+      repository: https://github.com/STMicroelectronics/cmsis_core
+      revision: 1f0cb46299afcb71934d25ce1763915d407c2a5b
+
+    - name: cmsis_device_f1
+      path: third_party/cmsis_device_f1
+      repository: https://github.com/STMicroelectronics/cmsis-device-f1
+      revision: c8e9a4a4f16b6d2cb2a2083cbe5161025280fb22
+
+    - name: cherryusb
+      path: third_party/cherryusb
+      repository: https://github.com/cherry-embedded/CherryUSB
+      revision: 306090c5dfc33e5d8b5f691cd575dc3f62c9d08d
+
+    - name: tinyusb
+      path: third_party/tinyusb
+      repository: https://github.com/hathach/tinyusb
+      revision: e16349565d7106e16e1217da4360a587093762cb
+
+    - name: flashdb
+      path: third_party/flashdb
+      repository: https://github.com/armink/FlashDB
+      revision: 6c722f169f27f99f96670ee00c27b2f59b1505e2
+
+    - name: fatfs
+      path: third_party/fatfs
+      repository: https://github.com/abbrev/fatfs
+      revision: ab992fcf2926b8a1ee3f0a8f9cefb6584174100d
+
+    - name: ucos2
+      path: third_party/ucos2
+      repository: https://github.com/weston-embedded/uC-OS2
+      revision: bfc6120f20cb27a927a9fc5dd667f9e455495777
+
+    - name: ucos3
+      path: third_party/ucos3
+      repository: https://github.com/weston-embedded/uC-OS3
+      revision: 9a3fc5f45d75c0b4c3b6eaecf903720c74329747
+
+    - name: uc_cpu
+      path: third_party/uc_cpu
+      repository: https://github.com/weston-embedded/uC-CPU
+      revision: ae5796e2049b043f69ef4f29fc330f29217b6344
+
+    - name: uc_lib
+      path: third_party/uc_lib
+      repository: https://github.com/weston-embedded/uC-LIB
+      revision: 71b5f65da27859028a89c4ceac1df53c880916dc
+
+    - name: rtthread
+      path: third_party/rtthread
+      repository: https://github.com/RT-Thread/rt-thread
+      revision: 2900deb4fe7fff6bbb4b795cdbb71021a4c7835b
+      # Only kernel sources are needed.  The fetch script performs a sparse
+      # checkout for this project; a plain `west update` fetches the full tree.
+      groups:
+        - kernel
+
+  self:
+    path: .

@@ -5,7 +5,6 @@
  */
 
 #include "nvic.h"
-#include "clock.h"
 #include "initcall.h"
 
 static volatile unsigned int _systick_cnt;
@@ -80,14 +79,14 @@ void systick_init(unsigned int reload_val, bool clk_src, bool exp_enable,
 
 void boot_systick_init(void)
 {
-	systick_init((168000 - 1), ENABLE, DISABLE, SYS_STK);
+	systick_init(((CONFIG_SYS_CLOCK_HZ / 1000U) - 1U), ENABLE, DISABLE, SYS_STK);
 }
 
 //BOOT_INIT_1(boot_systick_init);
 
 void systick_delay_ms(unsigned int ms)
 {
-	systick_init((168000 - 1), ENABLE, ENABLE, SYS_STK);
+	systick_init(((CONFIG_SYS_CLOCK_HZ / 1000U) - 1U), ENABLE, ENABLE, SYS_STK);
 	_systick_cnt = ms;
 	while (1)
 		if (!_systick_cnt)
@@ -96,7 +95,7 @@ void systick_delay_ms(unsigned int ms)
 
 void systick_delay_us(unsigned int us)
 {
-	systick_init((168 - 1), ENABLE, ENABLE, SYS_STK);
+	systick_init(((CONFIG_SYS_CLOCK_HZ / 1000000U) - 1U), ENABLE, ENABLE, SYS_STK);
 	_systick_cnt = us;
 	while (_systick_cnt--)
 		;

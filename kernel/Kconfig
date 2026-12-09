@@ -1,31 +1,101 @@
 choice
-    prompt "Kernel Selection"
+	prompt "RTOS kernel"
+	default FREERTOS
+
 config FREERTOS
-    bool "FreeRTOS support"
+	bool "FreeRTOS"
 
 config UCOSII
-    bool "ucos-ii support"
+	bool "Micrium uC/OS-II"
 
 config UCOSIII
-    bool "ucos-iii support"
+	bool "Micrium uC/OS-III"
 
 config RT_THREAD
-    bool "rt-thread support"
+	bool "RT-Thread Nano"
 
+config KERNEL_NONE
+	bool "Bare-metal (no kernel)"
 
 endchoice
 
-if FREERTOS
-config FREERTOS_PORT
-    string
-    default "ARM_CM4F" if Cortex_M4
-endif
-
 config KERNEL
-    string
-    default "FreeRTOS" if FREERTOS
-    default "ucosii" if UCOSII
-    default "ucosii" if UCOSIII
-    default "RT-Thread" if RT_THREAD
-    help
-      "Kernel name"
+	string
+	default "FreeRTOS" if FREERTOS
+	default "uC/OS-II" if UCOSII
+	default "uC/OS-III" if UCOSIII
+	default "RT-Thread" if RT_THREAD
+	default "bare-metal" if KERNEL_NONE
+
+config RTOS_TICK_HZ
+	int "Kernel tick rate (Hz)"
+	default 1000
+	range 10 10000
+	depends on !KERNEL_NONE
+	help
+	  Tick frequency used by FreeRTOS, uC/OS-II, uC/OS-III and RT-Thread.
+	  POSIX sleep/clock helpers derive their time base from it.
+
+if FREERTOS
+
+config FREERTOS_PORT
+	string
+	default "ARM_CM3" if Cortex_M3
+	default "ARM_CM4F" if Cortex_M4
+
+config FREERTOS_HEAP_SIZE
+	int "FreeRTOS heap size (bytes)"
+	default 16384
+	range 2048 262144
+
+config FREERTOS_MAX_PRIORITIES
+	int "FreeRTOS maximum priorities"
+	default 8
+	range 5 32
+
+config FREERTOS_MINIMAL_STACK
+	int "FreeRTOS minimal stack (words)"
+	default 128
+	range 64 2048
+
+endif # FREERTOS
+
+if UCOSII
+
+config UCOS2_MAX_TASKS
+	int "uC/OS-II maximum tasks"
+	default 12
+	range 4 64
+
+config UCOS2_TASK_STAT_EN
+	bool "uC/OS-II statistics task"
+	default n
+
+endif # UCOSII
+
+if UCOSIII
+
+config UCOS3_MAX_TASKS
+	int "uC/OS-III task priority levels"
+	default 32
+	range 8 64
+
+config UCOS3_TASK_STAT_EN
+	bool "uC/OS-III statistics task"
+	default n
+
+endif # UCOSIII
+
+if RT_THREAD
+
+config RTTHREAD_MAX_PRIORITIES
+	int "RT-Thread maximum priorities"
+	default 32
+	range 8 256
+
+config RTTHREAD_HEAP_SIZE
+	int "RT-Thread heap size (bytes)"
+	default 16384
+	range 2048 262144
+
+endif # RT_THREAD

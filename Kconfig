@@ -1,21 +1,21 @@
-mainmenu "Main Menu"
+mainmenu "RTOS-SDK Configuration"
 
-menu "Architecture Options"
+menu "Architecture"
 source "arch/Kconfig"
 endmenu
 
-menu "Boards Options"
+menu "Board"
 source "boards/Kconfig"
 endmenu
 
-menu "Driver Selection"
+menu "Drivers"
 source "drivers/Kconfig"
 endmenu
 
-menu "Kernel Selection"
+menu "Kernel"
 source "kernel/Kconfig"
 endmenu
 
-menu "Libraries Selection"
+menu "Libraries"
 source "lib/Kconfig"
 endmenu
