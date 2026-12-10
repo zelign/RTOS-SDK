@@ -2,8 +2,8 @@
 
 **A configurable multi-kernel embedded SDK for STM32F1, STM32F4 and 8051.**
 
-RTOS-SDK combines a Kconfig/CMake build system, a menuconfig-driven west
-workflow, a portable device model, a SoC abstraction layer, four RTOS kernels,
+RTOS-SDK combines a Kconfig/CMake build system, a single-level west
+defconfig workflow, a portable device model, a SoC abstraction layer, four RTOS kernels,
 a POSIX-style compatibility layer, USB stacks, file systems, and a persistent
 settings store.
 
@@ -41,7 +41,7 @@ sudo apt install gcc-arm-none-eabi sdcc libusb-1.0-0-dev \
 ## Workflow
 
 ```sh
-west config      # menuconfig UI; saved to .west/sdk.config
+west config      # single-level defconfig selector; saved to .west/config
 west build       # build the saved configuration
 west validate    # build every supported configuration
 west flash       # flash the saved ARM image with st-flash
@@ -50,8 +50,9 @@ west clean       # remove output/ and the saved configuration
 west setup       # refresh the /opt venv
 ```
 
-`west config` and `west build` intentionally take no options. The menu is the
-configuration interface; `.west/sdk.config` is the build interface.
+`west config` and `west build` intentionally take no options. The single-level
+list is the configuration interface; the selected `*_defconfig` and its arch,
+board, kernel, product and soc are saved in `.west/config` for `west build`.
 
 Build output:
 

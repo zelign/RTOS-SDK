@@ -37,30 +37,33 @@ The top-level Makefile has been removed. All workflows are west subcommands:
 | Command | Action |
 | --- | --- |
 | `west setup` | Create or refresh `/opt/rtos-sdk-venv` |
-| `west config` | Open the menuconfig UI and save `.west/sdk.config` |
-| `west build` | Build the saved configuration |
+| `west config` | Single-level defconfig selector; saves `.west/config` |
+| `west build` | Build the selected defconfig |
 | `west validate` | Build the complete validation matrix |
 | `west flash` | Flash the saved ARM build with st-flash |
 | `west stlink` | Build the stlink host tools |
 | `west clean` | Remove `output/` and the saved configuration |
 | `west <other>` | Forward to the upstream west installation |
 
-`west config` and `west build` intentionally accept **no options**. The menu is
-the configuration interface; the saved configuration is the build interface.
+`west config` and `west build` intentionally accept **no options**. The
+single-level list is the configuration interface; the selected defconfig is
+the build interface.
 
-## 3.3 Configuration UI
+## 3.3 Configuration selector
 
-`west config` loads `Kconfig`, optionally preloads `.west/sdk.config`, and
-launches the kconfiglib `menuconfig` screen. The menu covers:
+`west config` presents a **single-level** list. Every entry is exactly one
+`*_defconfig` file name from `boards/configs/`; there are no submenus. The
+right-hand pane shows the option's build parameters:
 
-* Architecture and compiler
-* Board and SoC
-* Driver features
-* RTOS kernel
-* POSIX, USB, file systems, settings, libc
+* `arch`
+* `board`
+* `kernel`
+* `product`
+* `soc`
 
-After exit, the configuration is written to `.west/sdk.config` and build
-metadata is stored in `.west/config`:
+The metadata is generated from Kconfig into
+`boards/configs/config_index.json`. Selecting an entry writes the following
+record:
 
 ```ini
 [manifest]
@@ -68,12 +71,19 @@ path = .
 file = west.yml
 
 [build]
-config = /path/to/.west/sdk.config
+defconfig = arm_stm32_f103z100mini_drivers_z100mini_defconfig
 arch = arm
 board = f103z100mini
 kernel = freertos
-soc = stm32f1
 product = z100mini
+soc = stm32f1
+```
+
+`west build` reads this record and builds the corresponding defconfig. The
+output directory is derived from the same parameters:
+
+```
+output/{arch}-{board}-{kernel}-{soc}/
 ```
 
 ## 3.4 Defconfig files

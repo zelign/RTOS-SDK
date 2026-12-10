@@ -41,7 +41,7 @@ RTOS-SDK addresses the problem with three separations:
 | `kernel/` | FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread Nano |
 | `lib/` | POSIX layer, USB, file systems, FlashDB, settings, libc |
 | `products/` | Application entry points |
-| `scripts/` | sdk_build, west wrapper, menuconfig integration, validation |
+| `scripts/` | sdk_build, west wrapper, defconfig selector, validation |
 | `tools/` | stlink host tools and mkimg |
 | `docs/` | Technical manual sources and generated CHM |
 | `west.yml` | Upstream provenance and branch revisions |
@@ -58,5 +58,5 @@ RTOS-SDK addresses the problem with three separations:
 
 The framework provides a single `struct device` contract, a board-owned
 configuration record for every driver, a SoC-level hardware abstraction, a
-kernel-neutral POSIX API, a menuconfig-driven `west config` command, a
+kernel-neutral POSIX API, a single-level defconfig `west config` selector, a
 west-driven build/flash workflow, and a 24-entry build validation matrix.

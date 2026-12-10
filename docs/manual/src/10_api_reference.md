@@ -9,12 +9,12 @@ success unless stated otherwise; `-1` indicates an error.
 | Command | Description |
 | --- | --- |
 | `west setup` | Create/refresh `/opt/rtos-sdk-venv` from `cmake/tools.yml` |
-| `west config` | Open menuconfig and save `.west/sdk.config` |
+| `west config` | Single-level defconfig selector; saves `.west/config` |
 | `west build` | Build the saved configuration |
 | `west validate [--only ...]` | Build the validation matrix |
 | `west flash` | Flash the saved ARM image with `st-flash` |
 | `west stlink` | Build `tools/stlink` |
-| `west clean` | Remove `output/` and `.west/sdk.config` |
+| `west clean` | Remove `output/` and the saved selection |
 | `python3 scripts/sdk_build.py --defconfig NAME` | Build a predefined defconfig |
 | `python3 scripts/sdk_build.py --config PATH` | Build a saved `.config` |
 | `tools/mkimg/mkimg --help` | Create FAT images |

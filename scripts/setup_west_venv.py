@@ -149,7 +149,7 @@ Activate it before each use (every new shell):
   source {venv}/bin/activate
 
 Then:
-  west config      # menuconfig UI, saved to .west/sdk.config
+  west config      # single-level defconfig selector, saved to .west/config
   west build       # build the saved configuration
   west validate    # build the validation matrix
   west setup       # re-run this installer

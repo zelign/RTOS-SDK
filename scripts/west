@@ -8,7 +8,7 @@
 # hook installed by scripts/setup_west_venv.py.
 #
 # SDK commands:
-#   west config   menuconfig UI, saved to .west/sdk.config
+#   west config   single-level defconfig selector, saved to .west/config
 #   west build    build the saved configuration
 #   west validate build the validation matrix
 #   west setup    create/refresh the /opt venv
@@ -46,8 +46,8 @@ forward_real_west() {
 
 if [ "$#" -eq 0 ]; then
     echo "RTOS-SDK west wrapper"
-    echo "  west config       menuconfig UI, saved to .west/sdk.config"
-    echo "  west build        build the saved configuration"
+    echo "  west config       single-level defconfig selector"
+    echo "  west build        build the selected defconfig"
     echo "  west validate     build the validation matrix"
     echo "  west setup        create/refresh the /opt venv"
     echo "  west flash        flash the saved build with st-flash"
@@ -90,8 +90,9 @@ case "${cmd}" in
         exec cmake --build "${SDK_DIR}/tools/stlink/build" -j "$(nproc)"
         ;;
     clean)
-        rm -rf "${SDK_DIR}/output" "${SDK_DIR}/.west/sdk.config"
-        echo "removed output/ and .west/sdk.config"
+        rm -rf "${SDK_DIR}/output"
+        printf '[manifest]\npath = .\nfile = west.yml\n' > "${SDK_DIR}/.west/config"
+        echo "removed output/ and the saved configuration selection"
         ;;
     *)
         forward_real_west "${cmd}" "$@"

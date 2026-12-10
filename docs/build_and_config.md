@@ -7,7 +7,7 @@ The SDK is now west-driven; the top-level Makefile has been removed.  See
 ./scripts/setup_west_venv.py
 source /opt/rtos-sdk-venv/bin/activate
 
-west config      # menuconfig UI -> .west/sdk.config
+west config      # single-level defconfig selector -> .west/config
 west build       # build -> output/{arch}-{board}-{kernel}-{soc}/
 west validate
 west flash

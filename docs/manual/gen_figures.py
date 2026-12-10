@@ -107,8 +107,8 @@ def driver():
 
 def west():
     im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
-    title(d, "Figure 4. West-driven configuration and build flow", "The saved .west/sdk.config is the single source of truth for west build.")
-    steps = [("west config\nmenuconfig UI", 60), (".west/sdk.config", 260), ("west build", 460),
+    title(d, "Figure 4. West-driven configuration and build flow", "The selected defconfig and its identity are the single source of truth for west build.")
+    steps = [("west config\nsingle-level list", 60), (".west/config", 260), ("west build", 460),
              ("sdk_build.py\nKconfig merge", 660), ("autoconfig.h\nautoconfig.cmake", 860),
              ("CMake + Ninja", 1060), ("output/\narch-board-kernel-soc", 1260)]
     for text, x in steps:

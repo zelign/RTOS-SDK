@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`west build`: build the configuration saved by `west config`."""
+"""`west build`: build the defconfig selected by `west config`."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ SDK_DIR = Path(__file__).resolve().parent.parent
 STATE_PATH = SDK_DIR / ".west" / "config"
 
 
-def read_build_config() -> str | None:
+def read_value(key: str) -> str | None:
     if not STATE_PATH.exists():
         return None
     section = None
@@ -23,27 +23,29 @@ def read_build_config() -> str | None:
             section = line[1:-1].strip()
             continue
         if section == "build" and "=" in line:
-            key, value = line.split("=", 1)
-            if key.strip() == "config":
-                return value.strip()
+            k, v = line.split("=", 1)
+            if k.strip() == key:
+                return v.strip()
     return None
 
 
 def main() -> int:
     if len(sys.argv) > 1:
-        print("west build takes no options; edit `west config` instead.",
+        print("west build takes no options; select a config with west config.",
               file=sys.stderr)
         return 2
-    config = read_build_config()
-    if not config:
-        print("no saved configuration; run `west config` first.", file=sys.stderr)
+    defconfig = read_value("defconfig")
+    config = read_value("config")
+    if defconfig:
+        cmd = [sys.executable, str(SDK_DIR / "scripts" / "sdk_build.py"),
+               "--defconfig", defconfig]
+    elif config and Path(config).exists():
+        cmd = [sys.executable, str(SDK_DIR / "scripts" / "sdk_build.py"),
+               "--config", config]
+    else:
+        print("no saved configuration; run `west config` first.",
+              file=sys.stderr)
         return 2
-    if not Path(config).exists():
-        print(f"saved configuration not found: {config}", file=sys.stderr)
-        print("run `west config` again.", file=sys.stderr)
-        return 2
-    cmd = [sys.executable, str(SDK_DIR / "scripts" / "sdk_build.py"),
-           "--config", config]
     print("[west build] " + " ".join(cmd))
     return subprocess.call(cmd)
 
