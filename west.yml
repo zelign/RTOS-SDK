@@ -9,7 +9,7 @@ manifest:
 
   projects:
     - name: cmsis_core
-      path: soc/cmsis_core
+      path: soc/st/cmsis_core
       url: https://github.com/STMicroelectronics/cmsis_core
       revision: master
 

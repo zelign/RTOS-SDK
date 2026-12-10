@@ -8,14 +8,14 @@ set(SOURCE_FILES
 if(CONFIG_SOC_STM32F1)
 	list(APPEND SOURCE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/startup_stm32f103.S)
 	target_include_directories(${CUR_LIB} PUBLIC
-		${SDK_DIR}/soc/cmsis_core/CMSIS/Core/Include
+		${SDK_DIR}/soc/st/cmsis_core/CMSIS/Core/Include
 		${SDK_DIR}/soc/st/stm32f1/cmsis_device/Include
 	)
 else()
 	list(APPEND SOURCE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/boot.S)
 	if(CONFIG_SOC_STM32F4)
 		target_include_directories(${CUR_LIB} PUBLIC
-			${SDK_DIR}/soc/cmsis_core/CMSIS/Core/Include
+			${SDK_DIR}/soc/st/cmsis_core/CMSIS/Core/Include
 			${SDK_DIR}/soc/st/stm32f4/cmsis_device/Include
 		)
 	endif()
