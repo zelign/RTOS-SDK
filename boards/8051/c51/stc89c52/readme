@@ -8,9 +8,7 @@ Board data:
   UART         : P3.1 TX, P3.0 RX
 
 Build:
-  make 8051_c51_stc89c52_8051_defconfig
-  # or, with the activated venv:
-  west config        # select MCS_51 / STC89C52 / KERNEL_NONE
+  west config       # select 8051_stc89c52_stc89c52_none_defconfig
   west build
 
 Output:

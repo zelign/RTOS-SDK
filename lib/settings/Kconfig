@@ -1,6 +1,6 @@
 config FLASHDB
 	bool "FlashDB key-value/time-series database"
-	default n
+	default y
 	help
 	  FlashDB is fetched from GitHub and built from
 	  third_party/flashdb.  It uses the project-side FAL flash port.
@@ -11,7 +11,7 @@ config FLASHDB_KVDB
 	default y
 config FLASHDB_TSDB
 	bool "FlashDB TSDB"
-	default n
+	default y
 config FLASHDB_PARTITION
 	string "FlashDB partition name"
 	default "settings"

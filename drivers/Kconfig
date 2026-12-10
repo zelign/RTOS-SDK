@@ -60,30 +60,30 @@ config SDIO
 config NRF24L01
 	bool "nRF24L01 2.4GHz transceiver"
 	depends on SPI
-	default n
+	default y
 
 config LCD_FSMC
 	bool "FSMC LCD bus"
-	default n
+	default y
 
 config TOUCH_XPT2046
 	bool "XPT2046 resistive touch"
-	default n
+	default y
 
 config USB_DC
 	bool "STM32 USB device controller"
-	default n
+	default y
 
 config RTC
 	bool "RTC"
-	default n
+	default y
 
 config WWDG
 	bool "Window watchdog"
-	default n
+	default y
 
 config ADC
 	bool "ADC"
-	default n
+	default y
 
 endmenu

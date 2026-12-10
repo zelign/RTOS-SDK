@@ -1,5 +1,13 @@
 # Tools installed into the isolated /opt venv.
 # Add or remove entries here; scripts/setup_west_venv.py consumes this file.
+#
+# Entry kinds:
+#   spec     -> pip package installed into the venv.
+#   packages -> host system packages installed with apt (needs sudo); these
+#               are cross toolchains and binaries that cannot live in a
+#               Python venv.  Entries without "required: true" are optional:
+#               the installer only warns when they are missing.
+#   verify   -> command run after installation to probe a system tool.
 tools:
   - name: west
     spec: "west==1.5.0"
@@ -13,5 +21,36 @@ tools:
   - name: kconfiglib
     spec: "kconfiglib==14.1.0"
     required: true
+
+  # Compile toolchains.  The ARM products are driven by CMake with
+  # arm-none-eabi-gcc/g++/objcopy/objdump/nm/readelf; the 8051 products are
+  # built with sdcc and packed with packihx (see products/*/CMakeLists.txt).
+  - name: arm_gcc_toolchain
+    packages:
+      - gcc-arm-none-eabi
+    verify: [arm-none-eabi-gcc, --version]
+    required: true
+  - name: sdcc_8051_toolchain
+    packages:
+      - sdcc
+    verify: [sdcc, --version]
+    required: true
+
+  # Host tools needed while building.
+  - name: venv_runtime # python3-venv is needed before the venv can be created
+    packages:
+      - python3-venv
+    required: true
+  - name: stlink_build_deps # build tools/stlink (st-flash) from source
+    packages:
+      - build-essential
+      - libusb-1.0-0-dev
+    required: false
+  - name: fat_image_tools # tools/mkimg needs mkfs.fat (dosfstools) + mcopy (mtools)
+    packages:
+      - dosfstools
+      - mtools
+    required: false
+
   # west pulls PyYAML, pykwalify, docopt and ruamel.yaml as dependencies.
-  # Optional additions can be appended here without changing the installer.
+  # Optional pip additions can be appended here without changing the installer.

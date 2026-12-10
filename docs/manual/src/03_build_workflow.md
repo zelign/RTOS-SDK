@@ -71,7 +71,7 @@ path = .
 file = west.yml
 
 [build]
-defconfig = arm_stm32_f103z100mini_drivers_z100mini_defconfig
+defconfig = arm_f103z100mini_stm32f1_freertos_defconfig
 arch = arm
 board = f103z100mini
 kernel = freertos
@@ -92,25 +92,30 @@ Predefined configurations remain available for validation and automation in
 `boards/configs/*_defconfig`. They are consumed by the internal builder:
 
 ```sh
-python3 scripts/sdk_build.py --defconfig arm_stm32_f103z100mini_drivers_z100mini_defconfig
+python3 scripts/sdk_build.py --defconfig arm_f103z100mini_stm32f1_freertos_defconfig
 ```
 
 The defconfig name layout is:
 
 ```
-<arch>_<board>_<chip>_<product>_defconfig
+<arch>_<board>_<soc>_<kernel>_defconfig
 ```
 
 Examples:
 
-* `arm_stm32_f103z100mini_drivers_z100mini_defconfig`
-* `arm_stm32_f407t100_drivers_z100mini_defconfig`
-* `8051_c51_stc89c51_8051_defconfig`
-* `8051_c51_stc89c52_8051_defconfig`
-* `8051_c51_stc89c52_freertos_8051_defconfig`
-* `8051_c51_stc89c52_ucos2_8051_defconfig`
-* `8051_c51_stc89c52_ucos3_8051_defconfig`
-* `8051_c51_stc89c52_rtthread_8051_defconfig`
+* `arm_f103z100mini_stm32f1_none_defconfig`
+* `arm_f103z100mini_stm32f1_freertos_defconfig`
+* `arm_f103z100mini_stm32f1_ucos2_defconfig`
+* `arm_f103z100mini_stm32f1_ucos3_defconfig`
+* `arm_f103z100mini_stm32f1_rtthread_defconfig`
+* `arm_f407t100_stm32f4_freertos_defconfig`
+* `arm_f407zgt6_stm32f4_freertos_defconfig`
+* `8051_stc89c51_stc89c51_none_defconfig`
+* `8051_stc89c52_stc89c52_none_defconfig`
+* `8051_stc89c52_stc89c52_freertos_defconfig`
+* `8051_stc89c52_stc89c52_ucos2_defconfig`
+* `8051_stc89c52_stc89c52_ucos3_defconfig`
+* `8051_stc89c52_stc89c52_rtthread_defconfig`
 
 ## 3.5 Build output
 

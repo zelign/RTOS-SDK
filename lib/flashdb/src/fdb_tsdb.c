@@ -462,16 +462,16 @@ static fdb_err_t tsl_append(fdb_tsdb_t db, fdb_blob_t blob, fdb_time_t *timestam
     /* check the append length, MUST less than the db->max_len */
     if(blob->size > db->max_len)
     {
-        FDB_INFO("Warning: append length (%" PRIdMAX ") is more than the db->max_len (%" PRIdMAX "). This tsl will be dropped.\n",
-                (intmax_t)blob->size, (intmax_t)(db->max_len));
+        FDB_INFO("Warning: append length (%lld) is more than the db->max_len (%lld). This tsl will be dropped.\n",
+                (long long)blob->size, (long long)(db->max_len));
         return FDB_WRITE_ERR;
     }
 #endif
 
     /* check the current timestamp, MUST more than the last save timestamp */
     if (cur_time <= db->last_time) {
-        FDB_INFO("Warning: current timestamp (%" PRIdMAX ") is less than or equal to the last save timestamp (%" PRIdMAX "). This tsl will be dropped.\n",
-                (intmax_t )cur_time, (intmax_t )(db->last_time));
+        FDB_INFO("Warning: current timestamp (%lld) is less than or equal to the last save timestamp (%lld). This tsl will be dropped.\n",
+                (long long )cur_time, (long long )(db->last_time));
         return FDB_WRITE_ERR;
     }
 

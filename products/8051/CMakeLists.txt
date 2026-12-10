@@ -30,7 +30,7 @@ file(MAKE_DIRECTORY ${OBJ_DIR})
 find_program(SDCC sdcc REQUIRED)
 find_program(PACKIHX packihx REQUIRED)
 
-set(SDCC_FLAGS -mmcs51 --model-${CONFIG_MODEL} --stack-auto --opt-code-size --data-loc 0x2c -I${AUTO_CONFIG} -I${BOARD_DIR})
+set(SDCC_FLAGS -mmcs51 --model-${CONFIG_MODEL} --stack-auto --opt-code-size --data-loc 0x2c --Werror -I${AUTO_CONFIG} -I${BOARD_DIR})
 set(INCLUDE_DIRS ${BOARD_DIR})
 
 set(SOURCES

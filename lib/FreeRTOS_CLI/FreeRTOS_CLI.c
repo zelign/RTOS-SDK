@@ -27,6 +27,7 @@
 /* Standard includes. */
 #include <string.h>
 #include <stdint.h>
+#include <stdio.h>
 
 /* FreeRTOS includes. */
 #include "FreeRTOS.h"

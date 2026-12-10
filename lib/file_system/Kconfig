@@ -1,12 +1,12 @@
 config FS
 	bool "File system"
-	default n
+	default y
 
 if FS
 
 choice
 	prompt "File system"
-	default FS_LITTLEFS
+	default FS_FATFS
 config FS_LITTLEFS
 	bool "littlefs"
 config FS_FATFS

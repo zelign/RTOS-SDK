@@ -14,7 +14,9 @@ extern unsigned char _ahb1_frq;
 extern unsigned char _apb1_frq;
 extern unsigned char _apb2_frq;
 
+#ifndef STM32_F407ZGT6
 #define STM32_F407ZGT6
+#endif
 
 #define MODER 0x0
 #define OTYPER 0x04

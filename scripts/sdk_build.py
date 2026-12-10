@@ -29,17 +29,19 @@ def parse_defconfig(name: str) -> dict[str, str]:
         raise SystemExit(f"invalid defconfig name: {name}")
     stem = name[: -len("_defconfig")]
     parts = stem.split("_")
-    if len(parts) < 4:
+    if len(parts) != 4:
         raise SystemExit(
-            f"defconfig must be <arch>_<board>_<chip>_<product>_defconfig: {name}"
+            f"defconfig must be <arch>_<board>_<soc>_<kernel>_defconfig: {name}"
         )
+    arch, board, soc, kernel = parts
     return {
         "name": name,
         "platform": stem,
-        "arch": parts[0],
-        "board": parts[1],
-        "chip": parts[2],
-        "product": parts[-1],
+        "arch": arch,
+        "board": board,
+        "soc": soc,
+        "kernel": kernel,
+        "product": "8051" if arch == "8051" else "z100mini",
     }
 
 
@@ -114,7 +116,7 @@ def generate_config(temp: Path, defconfig: Path | None, config: Path | None,
 
 def build_identity(values: dict[str, str], info: dict[str, str]) -> dict[str, str]:
     arch = values.get("CONFIG_ARCH_ID") or info.get("arch", "arm")
-    board = values.get("CONFIG_BOARD") or info.get("chip", "unknown")
+    board = values.get("CONFIG_BOARD") or info.get("board", "unknown")
     kernel = values.get("CONFIG_KERNEL_ID")
     if not kernel:
         if values.get("CONFIG_FREERTOS") == "y":
@@ -126,8 +128,8 @@ def build_identity(values: dict[str, str], info: dict[str, str]) -> dict[str, st
         elif values.get("CONFIG_RT_THREAD") == "y":
             kernel = "rtthread"
         else:
-            kernel = "none"
-    soc = values.get("CONFIG_SOC") or info.get("chip", "unknown")
+            kernel = info.get("kernel", "none")
+    soc = values.get("CONFIG_SOC") or info.get("soc", "unknown")
     product = values.get("CONFIG_PRODUCT") or info.get("product", "z100mini")
     compiler = values.get("CONFIG_COMPILER") or "arm-none-eabi"
     return {
@@ -173,7 +175,8 @@ def main() -> int:
             raise SystemExit(f"defconfig not found: {defconfig}")
         prj_cfg = SDK_DIR / "products" / info["product"] / "prj.cfg"
     else:
-        info = {"product": "z100mini", "arch": "arm", "chip": "unknown"}
+        info = {"product": "z100mini", "arch": "arm",
+                "board": "f103z100mini", "soc": "stm32f1", "kernel": "none"}
 
     work = OUTPUT_DIR / ".sdk-config-tmp"
     if work.exists():

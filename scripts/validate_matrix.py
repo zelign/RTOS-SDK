@@ -17,47 +17,36 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from sdk_build import CONFIG_DIR, parse_defconfig
+
 SDK_DIR = Path(__file__).resolve().parent.parent
 OUTPUT = SDK_DIR / "output" / "validation"
 
 
 @dataclass(frozen=True)
 class Case:
-    group: str
     config: str
+    arch: str
+    board: str
+    soc: str
+    kernel: str
+
+    @property
+    def group(self) -> str:
+        return "board" if self.kernel == "none" else "kernel"
 
 
-CASES = [
-    Case("kernel", "arm_stm32_f103z100mini_z100mini_defconfig"),
-    Case("kernel", "arm_stm32_f103z100mini_ucos2_z100mini_defconfig"),
-    Case("kernel", "arm_stm32_f103z100mini_ucos3_z100mini_defconfig"),
-    Case("kernel", "arm_stm32_f103z100mini_rtthread_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_gpio_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_uart_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_spi_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_i2c_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_sdio_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_nrf24_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_lcd_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_touch_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_rtc_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_usbdc_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f103z100mini_drivers_z100mini_defconfig"),
-    Case("usb", "arm_stm32_f103z100mini_cherryusb_z100mini_defconfig"),
-    Case("usb", "arm_stm32_f103z100mini_tinyusb_z100mini_defconfig"),
-    Case("filesystem", "arm_stm32_f103z100mini_littlefs_z100mini_defconfig"),
-    Case("filesystem", "arm_stm32_f103z100mini_fatfs_z100mini_defconfig"),
-    Case("filesystem", "arm_stm32_f103z100mini_filex_z100mini_defconfig"),
-    Case("settings", "arm_stm32_f103z100mini_settings_z100mini_defconfig"),
-    Case("libc", "arm_stm32_f103z100mini_nanoprintf_z100mini_defconfig"),
-    Case("driver", "arm_stm32_f407t100_drivers_z100mini_defconfig"),
-    Case("board", "8051_c51_stc89c52_8051_defconfig"),
-    Case("board", "8051_c51_stc89c51_8051_defconfig"),
-    Case("kernel-8051", "8051_c51_stc89c52_freertos_8051_defconfig"),
-    Case("kernel-8051", "8051_c51_stc89c52_ucos2_8051_defconfig"),
-    Case("kernel-8051", "8051_c51_stc89c52_ucos3_8051_defconfig"),
-    Case("kernel-8051", "8051_c51_stc89c52_rtthread_8051_defconfig"),
-]
+def discover_cases() -> list[Case]:
+    """Build the matrix by parsing every <arch>_<board>_<soc>_<kernel>_defconfig."""
+    cases: list[Case] = []
+    for path in sorted(CONFIG_DIR.glob("*_defconfig")):
+        info = parse_defconfig(path.name)
+        cases.append(Case(config=info["name"], arch=info["arch"],
+                          board=info["board"], soc=info["soc"],
+                          kernel=info["kernel"]))
+    if not cases:
+        raise SystemExit(f"no *_defconfig files under {CONFIG_DIR}")
+    return cases
 
 
 def tool_version(cmd: list[str]) -> str:
@@ -80,6 +69,23 @@ def parse_memory(log: str) -> tuple[str, str]:
     return flash, ram
 
 
+def parse_artifacts(log: str, build_dir: Path) -> list[Path]:
+    """Collect artifact paths reported by sdk_build.py (product-name agnostic)."""
+    found: list[Path] = []
+    for match in re.finditer(r"^Artifact:\s*(.+?)\s*$", log, re.M):
+        path = Path(match.group(1))
+        if not path.is_absolute():
+            path = build_dir / path
+        if path.exists() and path not in found:
+            found.append(path)
+    if not found and build_dir.is_dir():
+        for pattern in ("*.hex", "*.ihx", "*.elf", "*.bin"):
+            found = sorted(build_dir.glob(pattern))
+            if found:
+                break
+    return found
+
+
 def run_case(case: Case, clean: bool) -> dict[str, str]:
     name = case.config.removesuffix("_defconfig")
     log_path = OUTPUT / f"{name}.log"
@@ -94,13 +100,8 @@ def run_case(case: Case, clean: bool) -> dict[str, str]:
     elapsed = (dt.datetime.now() - started).total_seconds()
     log_path.write_text(proc.stdout, encoding="utf-8")
     flash, ram = parse_memory(proc.stdout)
-    artifact = ""
-    for fname in ("z100mini.hex", "demo.hex", "firmware.hex",
-                  "z100mini.elf", "firmware.ihx"):
-        p = build_dir / fname
-        if p.exists():
-            artifact = f"{p.name} ({p.stat().st_size} B)"
-            break
+    artifacts = parse_artifacts(proc.stdout, build_dir)
+    artifact = ", ".join(f"{p.name} ({p.stat().st_size} B)" for p in artifacts)
     return {
         "group": case.group,
         "config": case.config,
@@ -136,10 +137,14 @@ def main() -> int:
     args = parser.parse_args()
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    cases = CASES
+    cases = discover_cases()
     if args.only:
+        def matches(case: Case, needle: str) -> bool:
+            return (needle in case.config or needle == case.group
+                    or needle in (case.arch, case.board, case.soc, case.kernel))
+
         cases = [c for c in cases
-                 if any(f in c.config or f == c.group for f in args.only)]
+                 if any(matches(c, f) for f in args.only)]
 
     rows = []
     for i, case in enumerate(cases, 1):
@@ -150,6 +155,7 @@ def main() -> int:
               flush=True)
 
     west = west_check()
+    boards = ", ".join(sorted({c.board for c in cases}))
     lines = [
         "# RTOS-SDK validation summary",
         "",
@@ -161,8 +167,8 @@ def main() -> int:
         f"- Ninja: `{tool_version(['ninja', '--version'])}`",
         f"- west/menuconfig probe: **{west}**",
         "",
-        "Validation is build/link validation only. No Z100 Mini, F407 T100 or",
-        "STC89C52 board and no compatible QEMU target were available.",
+        "Validation is build/link validation only. No physical hardware for the",
+        f"validated boards ({boards}) and no compatible QEMU target were available.",
         "",
         "| Group | Configuration | Result | Flash | RAM | Artifact | Log |",
         "| --- | --- | --- | --- | --- | --- | --- |",

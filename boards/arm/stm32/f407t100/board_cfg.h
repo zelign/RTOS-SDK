@@ -9,7 +9,9 @@
 #include "soc.h"
 #include <stdint.h>
 
+#ifndef STM32_F407ZGT6
 #define STM32_F407ZGT6 1
+#endif
 #define BOARD_NAME_STR "f407t100"
 #define BOARD_VERSION_STR "f407t100"
 #define BOARD_SOC_STR "stm32f4"

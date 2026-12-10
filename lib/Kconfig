@@ -2,7 +2,8 @@ menu "Library features"
 
 config CLI_LIB
 	bool "Command line support"
-	default n
+	depends on FREERTOS
+	default y
 
 if CLI_LIB
 choice
@@ -26,7 +27,7 @@ config SIM_LIBC
 config NANO_PRINTF
 	bool "nanoprintf backend"
 	depends on SIM_LIBC
-	default n
+	default y
 
 config LIBC_HEAP_SIZE
 	int "SDK libc heap size (bytes)"

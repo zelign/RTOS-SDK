@@ -45,15 +45,12 @@ minimum. It is useful for preparing SD-card or SPI-flash file-system images.
 | Group | Configurations |
 | --- | --- |
 | Kernel | FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread Nano (ARM and 8051) |
-| Drivers | GPIO/LED/KEY, UART, SPI/NOR, I2C/EEPROM, SDIO, nRF24, LCD, touch, RTC, USB DC, all drivers |
-| Boards | F103 Z100 Mini, F407 T100, STC89C51, STC89C52 (bare metal and four kernels) |
-| USB | CherryUSB CDC, TinyUSB CDC |
-| File systems | littlefs, FatFs, FileX |
-| Settings | FlashDB + settings |
-| libc | nanoprintf |
+| Board | F103 Z100 Mini (bare metal + four kernels), F407 T100, F407ZGT6, STC89C51, STC89C52 |
+| Components | every build enables all drivers plus USB (CherryUSB CDC), FatFs, FlashDB KVDB/TSDB, settings, nanoprintf, POSIX and FreeRTOS+CLI where the kernel allows |
 
-The current matrix has 29 entries and all pass compilation/linking. The
-summary is regenerated at `output/validation/summary.md`.
+The matrix has one `arch_board_soc_kernel` entry per board/kernel pair and
+currently has 13 entries; all pass compilation/linking. The summary is
+regenerated at `output/validation/summary.md`.
 
 ## 8.4 Validation limits
 
@@ -75,8 +72,9 @@ per-configuration figure.
 
 ## 8.6 Warning-free validation
 
-All 29 validation logs contain zero compiler/linker warnings.  FileX duplicate
-definitions, unused board configuration records, RT-Thread scheduler
-prototypes and uC/OS-II port issues were fixed.  A few known third-party SDCC
-optimizer/port warnings are disabled by specific warning number in
-`products/8051/CMakeLists.txt`; no global warning suppression is used.
+Every configuration keeps its own log under `output/validation/`.  Vendored
+third-party components retain their upstream warning profile (for example
+FreeRTOS+CLI output-buffer and FatFs format warnings).  A few known
+third-party SDCC optimizer/port warnings are disabled by specific warning
+number in `products/8051/CMakeLists.txt`; no global warning suppression is
+used.

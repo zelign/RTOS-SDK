@@ -21,7 +21,7 @@ settings store.
 * **File systems**: littlefs, FatFs, Eclipse FileX.
 * **Storage**: FlashDB + settings + FAL RAM backend.
 * **Tooling**: stlink build/flash, STC-ISP download guidance, FAT image creation
-  (`tools/mkimg`), and a 29-entry build validation matrix.
+  (`tools/mkimg`), and a 13-entry build validation matrix.
 
 > 8051 kernel builds are build/link validated with relaxed code/XRAM sizes.
 > The generated images exceed the 4 KiB/8 KiB code flash of the STC89C51/52

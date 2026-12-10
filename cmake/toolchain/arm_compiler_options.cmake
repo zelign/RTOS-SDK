@@ -32,13 +32,13 @@ endif()
 
 set(CMAKE_C_FLAGS
 	"${CMAKE_C_FLAGS} ${_cpu_flags} ${_opt_flags} ${_std_flags} \
-	-Wall -Wno-unused-parameter -Wno-unused-function \
+	-Wall -Werror -Wno-unused-parameter -Wno-unused-function \
 	-fdata-sections -ffunction-sections -fno-common \
 	-fno-builtin-printf -fno-builtin-malloc -fno-builtin-free \
 	-fno-builtin-memset -fno-builtin-memcpy -fno-builtin-memcmp \
 	-ffreestanding")
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${_cpu_flags} ${_opt_flags}")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${_cpu_flags} ${_opt_flags} -Wall -Werror")
 set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} ${_cpu_flags}")
 set(CMAKE_EXE_LINKER_FLAGS "")
 
