@@ -5,6 +5,8 @@
 #include "i2c.h"
 #include "soc.h"
 
+#include "gpio.h"
+#include "clock.h"
 static void i2c_delay(const struct i2c_config *cfg)
 {
 	for (volatile uint32_t i = 0; i < cfg->delay_loops; i++)
@@ -13,15 +15,15 @@ static void i2c_delay(const struct i2c_config *cfg)
 
 static void scl(const struct i2c_config *cfg, int v)
 {
-	soc_gpio_set(cfg->scl_port, cfg->scl_pin, v);
+	gpio_stm32_pin_set(cfg->scl_port, cfg->scl_pin, v);
 }
 static void sda(const struct i2c_config *cfg, int v)
 {
-	soc_gpio_set(cfg->sda_port, cfg->sda_pin, v);
+	gpio_stm32_pin_set(cfg->sda_port, cfg->sda_pin, v);
 }
 static int sda_get(const struct i2c_config *cfg)
 {
-	return soc_gpio_get(cfg->sda_port, cfg->sda_pin);
+	return gpio_stm32_pin_get(cfg->sda_port, cfg->sda_pin);
 }
 
 static void i2c_start(const struct i2c_config *cfg)
@@ -65,12 +67,12 @@ static uint8_t read_byte(const struct i2c_config *cfg, int ack)
 int i2c_device_init(const struct device *dev)
 {
 	const struct i2c_config *cfg = dev->config;
-	soc_gpio_clock_enable(cfg->scl_port);
-	soc_gpio_clock_enable(cfg->sda_port);
-	soc_gpio_config(cfg->scl_port, cfg->scl_pin, SOC_GPIO_OUTPUT_OD,
-			SOC_GPIO_PULLUP, 0);
-	soc_gpio_config(cfg->sda_port, cfg->sda_pin, SOC_GPIO_OUTPUT_OD,
-			SOC_GPIO_PULLUP, 0);
+	gpio_stm32_clock_enable(cfg->scl_port);
+	gpio_stm32_clock_enable(cfg->sda_port);
+	gpio_stm32_pin_configure(cfg->scl_port, cfg->scl_pin, GPIO_STM32_OUTPUT_OD,
+			GPIO_STM32_PULLUP, 0);
+	gpio_stm32_pin_configure(cfg->sda_port, cfg->sda_pin, GPIO_STM32_OUTPUT_OD,
+			GPIO_STM32_PULLUP, 0);
 	scl(cfg, 1); sda(cfg, 1);
 	return 0;
 }
@@ -152,7 +154,7 @@ int eeprom_write(const struct device *dev, uint16_t offset, const void *buf,
 			data[1 + i] = p[i];
 		if (api->write(i2c, cfg->addr, data, chunk + 1) != 0)
 			return -1;
-		soc_delay_us(5000);
+		k_busy_wait(5000);
 		offset += chunk;
 		p += chunk;
 		len -= chunk;

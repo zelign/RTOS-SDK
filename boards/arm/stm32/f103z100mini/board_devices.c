@@ -19,6 +19,7 @@
 #include "usb_dc.h"
 #include "soc.h"
 
+#include "gpio.h"
 #define BOARD_CFG_UNUSED __attribute__((unused))
 
 static const struct led_config led0_cfg BOARD_CFG_UNUSED = { BOARD_LED0_PORT, BOARD_LED0_PIN, BOARD_LED_ACTIVE_LOW };
@@ -71,14 +72,14 @@ static const struct touch_config touch_cfg BOARD_CFG_UNUSED = {
 
 static void board_fsmc_pins_init(void)
 {
-	soc_gpio_clock_enable(GPIOD);
-	soc_gpio_clock_enable(GPIOE);
-	soc_gpio_clock_enable(GPIOG);
+	gpio_stm32_clock_enable(GPIOD);
+	gpio_stm32_clock_enable(GPIOE);
+	gpio_stm32_clock_enable(GPIOG);
 	for (int p = 0; p < 16; p++)
-		soc_gpio_config(GPIOD, p, SOC_GPIO_AF_PP, SOC_GPIO_NOPULL, 0);
+		gpio_stm32_pin_configure(GPIOD, p, GPIO_STM32_AF_PP, GPIO_STM32_NOPULL, 0);
 	for (int p = 7; p < 16; p++)
-		soc_gpio_config(GPIOE, p, SOC_GPIO_AF_PP, SOC_GPIO_NOPULL, 0);
-	soc_gpio_config(GPIOG, 12, SOC_GPIO_AF_PP, SOC_GPIO_NOPULL, 0);
+		gpio_stm32_pin_configure(GPIOE, p, GPIO_STM32_AF_PP, GPIO_STM32_NOPULL, 0);
+	gpio_stm32_pin_configure(GPIOG, 12, GPIO_STM32_AF_PP, GPIO_STM32_NOPULL, 0);
 }
 
 static const struct lcd_config lcd_cfg BOARD_CFG_UNUSED = {

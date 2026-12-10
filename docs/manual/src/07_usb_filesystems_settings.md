@@ -35,7 +35,7 @@ if (usb_device_init() == 0)
 The interrupt vectors are defined by the selected stack adapter
 (`USB_LP_CAN1_RX0_IRQHandler` / `USB_HP_CAN1_TX_IRQHandler`). The F103 FS
 device controller port is fully integrated. The F407 OTG FS controller has a
-low-level clock/pin driver (`soc_usb_dc_init`) but the DWC2 device-stack port
+low-level clock/pin driver (`usb_dc_stm32_init`) but the DWC2 device-stack port
 is not yet wired into the F407 build; this is recorded as a limitation.
 
 ## 7.2 File systems

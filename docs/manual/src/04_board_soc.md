@@ -8,23 +8,25 @@ drivers.
 
 | Function | Purpose |
 | --- | --- |
-| `soc_clock_init()` | Configure the system PLL and `SystemCoreClock` |
-| `soc_clock_hz()` | Return the current core clock |
-| `soc_delay_us()` | Busy-wait microsecond delay |
-| `soc_gpio_clock_enable()` | Enable a GPIO port clock |
-| `soc_gpio_config()` | Configure mode, pull and alternate function |
-| `soc_gpio_set()` / `soc_gpio_get()` | Write/read a pin |
-| `soc_uart_init()` / `soc_uart_putc()` / `soc_uart_getc()` | Polled UART |
-| `soc_spi_init()` / `soc_spi_transfer()` | Polled SPI master |
-| `soc_sdio_init()` / `soc_sdio_read_blocks()` / `soc_sdio_write_blocks()` | SDIO block I/O |
-| `soc_fsmc_init()` | Configure FSMC bank 1 NE4 |
-| `soc_rtc_init()` / `soc_rtc_get()` / `soc_rtc_set()` | RTC |
-| `soc_usb_dc_init()` / `soc_usb_dc_deinit()` | USB device controller clock/pins |
+| `clock_stm32_init()` | Configure the system PLL and `SystemCoreClock` |
+| `clock_stm32_get_hz()` | Return the current core clock |
+| `k_busy_wait()` | Busy-wait microsecond delay |
+| `gpio_stm32_clock_enable()` | Enable a GPIO port clock |
+| `gpio_stm32_pin_configure()` | Configure mode, pull and alternate function |
+| `gpio_stm32_pin_set()` / `gpio_stm32_pin_get()` | Write/read a pin |
+| `uart_stm32_init()` / `uart_stm32_poll_out()` / `uart_stm32_poll_in()` | Polled UART |
+| `spi_stm32_configure()` / `spi_stm32_transceive()` | Polled SPI master |
+| `sdio_stm32_init()` / `sdio_stm32_read()` / `sdio_stm32_write()` | SDIO block I/O |
+| `fsmc_stm32_init()` | Configure FSMC bank 1 NE4 |
+| `rtc_stm32_init()` / `rtc_stm32_get()` / `rtc_stm32_set()` | RTC |
+| `usb_dc_stm32_init()` / `usb_dc_stm32_deinit()` | USB device controller clock/pins |
 
-The SoC backend is a single `soc__stm32` target compiled with
-`STM32F103xE` or `STM32F407xx`. Register differences are isolated with
-`#if defined(...)` inside `soc/st/stm32/`, while board pin data remains in the
-board directory.
+`soc__stm32` is an interface target that exports `soc.h` and the CMSIS
+headers. The register-level implementations are merged directly into the
+corresponding driver source files (for example `drivers/usart/usart.c` and
+`drivers/spi/spi.c`), compiled with `STM32F103xE` or `STM32F407xx`. The
+`soc/st/` tree therefore contains CMSIS/register data and the public contract,
+not driver functions. Board pin data remains in the board directory.
 
 ## 4.2 STM32F103 Z100 Mini
 

@@ -5,6 +5,8 @@
 #include "nrf24.h"
 #include "soc.h"
 
+#include "gpio.h"
+#include "clock.h"
 #define REG_CONFIG 0x00
 #define REG_EN_AA 0x01
 #define REG_EN_RXADDR 0x02
@@ -35,11 +37,11 @@ static const struct spi_api *spi_api_of(const struct nrf24_config *cfg)
 
 static void csn(const struct nrf24_config *cfg, int v)
 {
-	soc_gpio_set(cfg->cs_port, cfg->cs_pin, v ? 0 : 1);
+	gpio_stm32_pin_set(cfg->cs_port, cfg->cs_pin, v ? 0 : 1);
 }
 static void ce(const struct nrf24_config *cfg, int v)
 {
-	soc_gpio_set(cfg->ce_port, cfg->ce_pin, v);
+	gpio_stm32_pin_set(cfg->ce_port, cfg->ce_pin, v);
 }
 
 static int write_reg(const struct device *dev, uint8_t reg,
@@ -77,15 +79,15 @@ static int read_reg(const struct device *dev, uint8_t reg, uint8_t *data,
 int nrf24_device_init(const struct device *dev)
 {
 	const struct nrf24_config *cfg = dev->config;
-	soc_gpio_clock_enable(cfg->cs_port);
-	soc_gpio_clock_enable(cfg->ce_port);
-	soc_gpio_clock_enable(cfg->irq_port);
-	soc_gpio_config(cfg->cs_port, cfg->cs_pin, SOC_GPIO_OUTPUT_PP,
-			SOC_GPIO_NOPULL, 0);
-	soc_gpio_config(cfg->ce_port, cfg->ce_pin, SOC_GPIO_OUTPUT_PP,
-			SOC_GPIO_NOPULL, 0);
-	soc_gpio_config(cfg->irq_port, cfg->irq_pin, SOC_GPIO_INPUT,
-			SOC_GPIO_PULLUP, 0);
+	gpio_stm32_clock_enable(cfg->cs_port);
+	gpio_stm32_clock_enable(cfg->ce_port);
+	gpio_stm32_clock_enable(cfg->irq_port);
+	gpio_stm32_pin_configure(cfg->cs_port, cfg->cs_pin, GPIO_STM32_OUTPUT_PP,
+			GPIO_STM32_NOPULL, 0);
+	gpio_stm32_pin_configure(cfg->ce_port, cfg->ce_pin, GPIO_STM32_OUTPUT_PP,
+			GPIO_STM32_NOPULL, 0);
+	gpio_stm32_pin_configure(cfg->irq_port, cfg->irq_pin, GPIO_STM32_INPUT,
+			GPIO_STM32_PULLUP, 0);
 	csn(cfg, 0); ce(cfg, 0);
 	uint8_t v = CONFIG_EN_CRC | CONFIG_CRCO | CONFIG_PWR_UP;
 	uint8_t one = 1, ch = 76, rate = 0x06, width = 32;
@@ -115,7 +117,7 @@ static int nrf_send(const struct device *dev, const void *data, size_t len)
 	for (size_t i = 0; i < len; i++)
 		api->transfer(spi, p[i]);
 	csn(cfg, 0); ce(cfg, 1);
-	soc_delay_us(100);
+	k_busy_wait(100);
 	ce(cfg, 0);
 	uint8_t status = 0;
 	read_reg(dev, REG_STATUS, &status, 1);

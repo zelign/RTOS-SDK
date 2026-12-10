@@ -20,6 +20,8 @@ settings store.
 * **USB stacks**: CherryUSB CDC, TinyUSB CDC.
 * **File systems**: littlefs, FatFs, Eclipse FileX.
 * **Storage**: FlashDB + settings + FAL RAM backend.
+* **CLI**: POSIX-thread command shell with a restored `flash` command
+  (`lib/cli/flash_cmd.c`).
 * **Tooling**: stlink build/flash, STC-ISP download guidance, FAT image creation
   (`tools/mkimg`), and a 13-entry build validation matrix.
 
@@ -80,7 +82,7 @@ output/8051-stc89c52-freertos-stc89c52/firmware.hex
 | Path | Content |
 | --- | --- |
 | `arch/` | startup, vectors, initcalls |
-| `soc/` | CMSIS headers and STM32 SoC backend |
+| `soc/` | CMSIS headers and `soc.h` contract; register functions live in the corresponding `drivers/*/*.c` files |
 | `boards/` | board pin data, device instances, linker scripts |
 | `drivers/` | portable device model and drivers |
 | `kernel/` | FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread |

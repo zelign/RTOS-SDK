@@ -30,7 +30,7 @@ file(MAKE_DIRECTORY ${OBJ_DIR})
 find_program(SDCC sdcc REQUIRED)
 find_program(PACKIHX packihx REQUIRED)
 
-set(SDCC_FLAGS -mmcs51 --model-${CONFIG_MODEL} --stack-auto --opt-code-size --data-loc 0x2c --Werror -I${AUTO_CONFIG} -I${BOARD_DIR})
+set(SDCC_FLAGS -mmcs51 --model-${CONFIG_MODEL} --stack-auto --opt-code-size --data-loc 0x2c --Werror --disable-warning 126 -I${AUTO_CONFIG} -I${BOARD_DIR})
 set(INCLUDE_DIRS ${BOARD_DIR})
 
 set(SOURCES
@@ -48,6 +48,13 @@ if(CONFIG_FREERTOS)
 		${SDK_DIR}/kernel/FreeRTOS/portable/SDCC/Cygnal/serial_isr.c
 		${SDK_DIR}/kernel/FreeRTOS/portable/MemMang/heap_1.c
 	)
+	if(CONFIG_POSIX)
+		list(APPEND SOURCES
+			${SDK_DIR}/lib/posix/posix_attr.c
+			${SDK_DIR}/lib/posix/port/freertos.c
+		)
+		list(APPEND INCLUDE_DIRS ${SDK_DIR}/lib/posix/include)
+	endif()
 	list(APPEND SDCC_FLAGS --disable-warning 110 --disable-warning 126 --disable-warning 127)
 	list(APPEND INCLUDE_DIRS
 		${SDK_DIR}/kernel/FreeRTOS/include
@@ -69,6 +76,13 @@ if(CONFIG_UCOSII)
 		${SDK_DIR}/kernel/ucos2/upstream/Source/os_tmr.c
 		${SDK_DIR}/kernel/ucos2/port/8051/os_cpu_c.c
 	)
+	if(CONFIG_POSIX)
+		list(APPEND SOURCES
+			${SDK_DIR}/lib/posix/posix_attr.c
+			${SDK_DIR}/lib/posix/port/ucos2.c
+		)
+		list(APPEND INCLUDE_DIRS ${SDK_DIR}/lib/posix/include)
+	endif()
 	list(APPEND SDCC_FLAGS --disable-warning 88)
 	list(APPEND INCLUDE_DIRS
 		${SDK_DIR}/kernel/ucos2/upstream/Source
@@ -96,6 +110,13 @@ if(CONFIG_UCOSIII)
 		${SDK_DIR}/kernel/ucos3/upstream/Source/os_var.c
 		${SDK_DIR}/kernel/ucos3/port/8051/os_cpu_c.c
 	)
+	if(CONFIG_POSIX)
+		list(APPEND SOURCES
+			${SDK_DIR}/lib/posix/posix_attr.c
+			${SDK_DIR}/lib/posix/port/ucos3.c
+		)
+		list(APPEND INCLUDE_DIRS ${SDK_DIR}/lib/posix/include)
+	endif()
 	list(APPEND SDCC_FLAGS --disable-warning 110 --disable-warning 126)
 	list(APPEND INCLUDE_DIRS
 		${SDK_DIR}/kernel/ucos3/upstream/Source
@@ -119,7 +140,14 @@ if(CONFIG_RT_THREAD)
 		${SDK_DIR}/kernel/rtthread/port/8051/board.c
 		${SDK_DIR}/kernel/rtthread/port/8051/context.c
 	)
-	list(APPEND SDCC_FLAGS --disable-warning 85 --disable-warning 110 --disable-warning 126 --disable-warning 127 --disable-warning 244)
+	if(CONFIG_POSIX)
+		list(APPEND SOURCES
+			${SDK_DIR}/lib/posix/posix_attr.c
+			${SDK_DIR}/lib/posix/port/rtthread_8051.c
+		)
+		list(APPEND INCLUDE_DIRS ${SDK_DIR}/lib/posix/include)
+	endif()
+	list(APPEND SDCC_FLAGS --disable-warning 85 --disable-warning 94 --disable-warning 110 --disable-warning 126 --disable-warning 127 --disable-warning 244)
 	list(APPEND INCLUDE_DIRS
 		${SDK_DIR}/kernel/rtthread/port/8051
 		${SDK_DIR}/kernel/rtthread/upstream/include

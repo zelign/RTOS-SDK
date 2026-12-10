@@ -16,11 +16,13 @@
 ## 9.2 Add an SoC
 
 1. Add CMSIS headers under `soc/<vendor>/<family>/`.
-2. Implement the `soc.h` contract in `soc/st/stm32/` or a new backend.
+2. Implement the `soc.h` contract directly in the corresponding
+   `drivers/<peripheral>/<driver>.c` file (or the equivalent driver file for a
+   new SoC family).
 3. Add the SoC to `soc/CMakeLists.txt` and the include paths.
 4. Add `CONFIG_SOC_*` defaults in `boards/Kconfig`.
 5. Add compile definitions for the CMSIS device family.
-6. Verify `soc_clock_init()` and `soc_gpio_config()` first; then add UART,
+6. Verify `clock_stm32_init()` and `gpio_stm32_pin_configure()` first; then add UART,
    SPI, SDIO, FSMC, RTC, and USB.
 
 ## 9.3 Add a portable driver

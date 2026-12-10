@@ -146,9 +146,12 @@ The 8051 product compiles four kernel configurations:
 
 The FreeRTOS port contains the upstream context-switch logic. The uC/OS-II,
 uC/OS-III and RT-Thread 8051 ports provide build-compatible context-switch,
-timer and heap stubs; they are validated for compilation/linking only. Real
-8051 scheduling and STC-ISP execution are not hardware-validated in this
-environment.
+timer and heap stubs; they are validated for compilation/linking only. On the
+8051 RT-Thread build the POSIX port exposes threads and time services only,
+because the Nano image is code-size constrained; mutex/semaphore/message-queue
+objects are not compiled. The 8051 application entry point itself uses only
+POSIX calls. Real 8051 scheduling and STC-ISP execution are not
+hardware-validated in this environment.
 
 ## 6.6 Constraints
 

@@ -3,10 +3,13 @@
 #include "autoconfig.h"
 #define RT_NAME_MAX 4
 #define RT_ALIGN_SIZE 4
-#define RT_THREAD_PRIORITY_MAX 8
+#define RT_THREAD_PRIORITY_MAX 32
 #define RT_TICK_PER_SECOND 100
 #define RT_DEBUG 0
 #define RT_USING_NANO
+#define RT_USING_SEMAPHORE
+#define RT_USING_MUTEX
+#define RT_USING_MESSAGEQUEUE
 #define RT_USING_HEAP
 #define RT_USING_SMALL_MEM
 #define RT_USING_MEMPOOL

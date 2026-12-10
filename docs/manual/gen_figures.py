@@ -98,7 +98,7 @@ def driver():
     box(d, (1290, 150, 1540, 280), "device_get_binding()", PURPLE, PURPLE_B, 21)
     box(d, (470, 380, 810, 500), "Portable driver implementation\n(led.c, usart.c, nor_flash.c ...)", BLUE, BLUE_B, 21)
     box(d, (880, 380, 1220, 500), "soc.h API\n(clock, GPIO, UART, SPI ...)", GREEN, GREEN_B, 21)
-    box(d, (1290, 380, 1540, 500), "SoC backend\nSTM32F1/F4", GRAY, GRAY_B, 21)
+    box(d, (1290, 380, 1540, 500), "SoC backends (drivers)\nSTM32F1/F4", GRAY, GRAY_B, 21)
     arrow(d, (400, 215), (470, 215)); arrow(d, (810, 215), (880, 215)); arrow(d, (1220, 215), (1290, 215))
     arrow(d, (640, 280), (640, 380)); arrow(d, (810, 440), (880, 440)); arrow(d, (1220, 440), (1290, 440))
     box(d, (470, 590, 1220, 710), "Multiple instances supported: callbacks receive struct device *\nand read dev->config; no global per-driver state is required.", GRAY, GRAY_B, 20)

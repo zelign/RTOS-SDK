@@ -12,6 +12,7 @@ set(INCLUDE_DIRS
 	${CMAKE_CURRENT_SOURCE_DIR}
 	"${CMAKE_CURRENT_SOURCE_DIR}/${CHIP}"
 	${SDK_DIR}/drivers/core
+	${SDK_DIR}/drivers/clock
 	${SDK_DIR}/drivers/led
 	${SDK_DIR}/drivers/key
 	${SDK_DIR}/drivers/gpio

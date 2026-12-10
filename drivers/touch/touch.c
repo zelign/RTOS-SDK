@@ -5,6 +5,7 @@
 #include "touch.h"
 #include "soc.h"
 
+#include "gpio.h"
 static void delay(void)
 {
 	for (volatile int i = 0; i < 8; i++)
@@ -12,19 +13,19 @@ static void delay(void)
 }
 static void cs(const struct touch_config *c, int v)
 {
-	soc_gpio_set(c->cs_port, c->cs_pin, v ? 0 : 1);
+	gpio_stm32_pin_set(c->cs_port, c->cs_pin, v ? 0 : 1);
 }
 static void sck(const struct touch_config *c, int v)
 {
-	soc_gpio_set(c->sck_port, c->sck_pin, v);
+	gpio_stm32_pin_set(c->sck_port, c->sck_pin, v);
 }
 static void mosi(const struct touch_config *c, int v)
 {
-	soc_gpio_set(c->mosi_port, c->mosi_pin, v);
+	gpio_stm32_pin_set(c->mosi_port, c->mosi_pin, v);
 }
 static int miso(const struct touch_config *c)
 {
-	return soc_gpio_get(c->miso_port, c->miso_pin);
+	return gpio_stm32_pin_get(c->miso_port, c->miso_pin);
 }
 
 static uint16_t xfer(const struct touch_config *c, uint8_t cmd)
@@ -45,16 +46,16 @@ static uint16_t xfer(const struct touch_config *c, uint8_t cmd)
 int touch_device_init(const struct device *dev)
 {
 	const struct touch_config *c = dev->config;
-	soc_gpio_clock_enable(c->sck_port);
-	soc_gpio_clock_enable(c->miso_port);
-	soc_gpio_clock_enable(c->mosi_port);
-	soc_gpio_clock_enable(c->cs_port);
-	soc_gpio_clock_enable(c->pen_port);
-	soc_gpio_config(c->sck_port, c->sck_pin, SOC_GPIO_OUTPUT_PP, SOC_GPIO_NOPULL, 0);
-	soc_gpio_config(c->mosi_port, c->mosi_pin, SOC_GPIO_OUTPUT_PP, SOC_GPIO_NOPULL, 0);
-	soc_gpio_config(c->cs_port, c->cs_pin, SOC_GPIO_OUTPUT_PP, SOC_GPIO_NOPULL, 0);
-	soc_gpio_config(c->miso_port, c->miso_pin, SOC_GPIO_INPUT, SOC_GPIO_NOPULL, 0);
-	soc_gpio_config(c->pen_port, c->pen_pin, SOC_GPIO_INPUT, SOC_GPIO_PULLUP, 0);
+	gpio_stm32_clock_enable(c->sck_port);
+	gpio_stm32_clock_enable(c->miso_port);
+	gpio_stm32_clock_enable(c->mosi_port);
+	gpio_stm32_clock_enable(c->cs_port);
+	gpio_stm32_clock_enable(c->pen_port);
+	gpio_stm32_pin_configure(c->sck_port, c->sck_pin, GPIO_STM32_OUTPUT_PP, GPIO_STM32_NOPULL, 0);
+	gpio_stm32_pin_configure(c->mosi_port, c->mosi_pin, GPIO_STM32_OUTPUT_PP, GPIO_STM32_NOPULL, 0);
+	gpio_stm32_pin_configure(c->cs_port, c->cs_pin, GPIO_STM32_OUTPUT_PP, GPIO_STM32_NOPULL, 0);
+	gpio_stm32_pin_configure(c->miso_port, c->miso_pin, GPIO_STM32_INPUT, GPIO_STM32_NOPULL, 0);
+	gpio_stm32_pin_configure(c->pen_port, c->pen_pin, GPIO_STM32_INPUT, GPIO_STM32_PULLUP, 0);
 	cs(c, 0); sck(c, 0);
 	return 0;
 }

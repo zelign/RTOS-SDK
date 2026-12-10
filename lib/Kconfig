@@ -1,25 +1,5 @@
 menu "Library features"
 
-config CLI_LIB
-	bool "Command line support"
-	depends on FREERTOS
-	default y
-
-if CLI_LIB
-choice
-	prompt "CLI implementation"
-	default FREERTOS_CLI
-config FREERTOS_CLI
-	bool "FreeRTOS+CLI"
-config LINUX_CLI
-	bool "Linux-style CLI"
-endchoice
-config CLI
-	string
-	default "FreeRTOS_CLI" if FREERTOS_CLI
-	default "Linux_CLI" if LINUX_CLI
-endif
-
 config SIM_LIBC
 	bool "SDK C library (printf, malloc, string)"
 	default y
@@ -36,6 +16,7 @@ config LIBC_HEAP_SIZE
 	range 2048 262144
 
 source "lib/posix/Kconfig"
+source "lib/cli/Kconfig"
 source "lib/usb/Kconfig"
 source "lib/file_system/Kconfig"
 source "lib/settings/Kconfig"

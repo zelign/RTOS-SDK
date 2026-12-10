@@ -5,6 +5,10 @@
 #include "lcd.h"
 #include "soc.h"
 
+#include "gpio.h"
+#include "clock.h"
+static int fsmc_stm32_init(const void *base, uint32_t bcr, uint32_t btr);
+
 #define ILI_SWRESET 0x01
 #define ILI_SLPOUT 0x11
 #define ILI_DISPON 0x29
@@ -44,16 +48,16 @@ int lcd_device_init(const struct device *dev)
 	const struct lcd_config *cfg = dev->config;
 	if (cfg->pins_init)
 		cfg->pins_init();
-	soc_fsmc_init(NULL, cfg->bcr, cfg->btr);
-	soc_gpio_clock_enable(cfg->bl_port);
-	soc_gpio_config(cfg->bl_port, cfg->bl_pin, SOC_GPIO_OUTPUT_PP,
-			SOC_GPIO_NOPULL, 0);
-	soc_gpio_set(cfg->bl_port, cfg->bl_pin, 1);
-	cmd(cfg, ILI_SWRESET); soc_delay_us(50000);
-	cmd(cfg, ILI_SLPOUT);  soc_delay_us(50000);
+	fsmc_stm32_init(NULL, cfg->bcr, cfg->btr);
+	gpio_stm32_clock_enable(cfg->bl_port);
+	gpio_stm32_pin_configure(cfg->bl_port, cfg->bl_pin, GPIO_STM32_OUTPUT_PP,
+			GPIO_STM32_NOPULL, 0);
+	gpio_stm32_pin_set(cfg->bl_port, cfg->bl_pin, 1);
+	cmd(cfg, ILI_SWRESET); k_busy_wait(50000);
+	cmd(cfg, ILI_SLPOUT);  k_busy_wait(50000);
 	cmd(cfg, ILI_PIXFMT);  data(cfg, 0x55);
 	cmd(cfg, ILI_MADCTL);  data(cfg, 0x48);
-	cmd(cfg, ILI_DISPON);  soc_delay_us(50000);
+	cmd(cfg, ILI_DISPON);  k_busy_wait(50000);
 	return 0;
 }
 
@@ -85,3 +89,27 @@ const struct display_api display_api = {
 	.fill = display_fill,
 	.draw_pixel = display_pixel,
 };
+
+
+/* ---- STM32 register backend ------------------------------------------ */
+/*
+ * STM32F1/F4 FSMC backend for a 16-bit NE4 LCD bus.
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "soc.h"
+
+
+static int fsmc_stm32_init(const void *base, uint32_t bcr, uint32_t btr)
+{
+	(void)base;
+#if defined(STM32F103xE)
+	RCC->AHBENR |= RCC_AHBENR_FSMCEN;
+#else
+	RCC->AHB3ENR |= RCC_AHB3ENR_FSMCEN;
+#endif
+	FSMC_Bank1->BTCR[6] = bcr;
+	FSMC_Bank1->BTCR[7] = btr;
+	FSMC_Bank1E->BWTR[3] = btr;
+	return 0;
+}

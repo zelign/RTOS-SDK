@@ -279,8 +279,8 @@ int clock_gettime(clockid_t clock_id, struct timespec *tp)
 	(void)clock_id;
 	if (!tp)
 		return -1;
-	uint64_t ticks = (uint64_t)xTaskGetTickCount();
-	uint64_t ms = ticks * 1000U / CONFIG_RTOS_TICK_HZ;
+	uint32_t ticks = (uint32_t)xTaskGetTickCount();
+	uint32_t ms = ticks * 1000U / CONFIG_RTOS_TICK_HZ;
 	tp->tv_sec = (time_t)(ms / 1000U);
 	tp->tv_nsec = (long)((ms % 1000U) * 1000000U);
 	return 0;
@@ -291,8 +291,8 @@ int nanosleep(const struct timespec *req, struct timespec *rem)
 	(void)rem;
 	if (!req)
 		return -1;
-	uint64_t ms = (uint64_t)req->tv_sec * 1000U +
-		      (uint64_t)req->tv_nsec / 1000000U;
+	uint32_t ms = (uint32_t)req->tv_sec * 1000U +
+		      (uint32_t)req->tv_nsec / 1000000U;
 	TickType_t ticks = pdMS_TO_TICKS(ms);
 	if (ticks == 0 && (req->tv_nsec > 0 || req->tv_sec > 0))
 		ticks = 1;
@@ -314,10 +314,12 @@ static int main_entry(void)
 	return 0;
 }
 
+static int (*posix_main_entry)(void);
+
 static void posix_main_task(void *arg)
 {
-	int (*entry)(void) = arg;
-	entry();
+	(void)arg;
+	posix_main_entry();
 	vTaskDelete(NULL);
 }
 
@@ -327,11 +329,10 @@ void rtos_kernel_init(void)
 
 void rtos_kernel_run(int (*entry)(void))
 {
-	if (!entry)
-		entry = main_entry;
+	posix_main_entry = entry ? entry : main_entry;
 	xTaskCreate(posix_main_task, "main",
 		    CONFIG_POSIX_THREAD_STACK_SIZE / sizeof(StackType_t),
-		    (void *)entry, POSIX_PRIO + 1U, NULL);
+		    NULL, POSIX_PRIO + 1U, NULL);
 	vTaskStartScheduler();
 	for (;;)
 		;

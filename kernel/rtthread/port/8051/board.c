@@ -32,6 +32,10 @@ void timer0_isr(void) __interrupt(1)
 	rt_interrupt_leave();
 }
 
+void rt_hw_systick_init(void)
+{
+}
+
 void rt_hw_console_output(const char *str) { (void)str; }
 void rt_hw_cpu_reset(void) { for (;;) ; }
 void rt_hw_cpu_shutdown(void) { for (;;) ; }

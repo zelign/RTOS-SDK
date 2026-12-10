@@ -62,13 +62,13 @@ board record.
 ### 5.3.2 UART
 
 `drivers/usart/usart.c` configures TX as AF push-pull and RX as AF input, then
-calls `soc_uart_init()` with the board-supplied APB clock. The first initialized
+calls `uart_stm32_init()` with the board-supplied APB clock. The first initialized
 UART becomes the console used by `putc_usart1()` and the SDK libc.
 
 ### 5.3.3 SPI
 
 `drivers/spi/spi.c` configures SCK/MOSI as AF push-pull and MISO as AF input,
-then calls `soc_spi_init()`. The board record selects the peripheral instance
+then calls `spi_stm32_configure()`. The board record selects the peripheral instance
 and prescaler.
 
 ### 5.3.4 SPI NOR flash (`drivers/nor_flash`)
@@ -86,9 +86,15 @@ W25Q16/W25Q64-compatible devices:
 The JEDEC ID, size, sector size, SPI bus name, and chip-select pin are board
 data. No chip-specific code is compiled into the driver.
 
+The `flash` shell command is intentionally implemented in
+`lib/cli/flash_cmd.c`, not in the driver. It registers `flash id`, `read`,
+`hexdump`, `erase`, `write`, `test` and `help` through the POSIX CLI and only
+uses the public `flash_api`. This keeps the NOR flash driver free of shell
+policy and kernel calls.
+
 ### 5.3.5 I2C and 24C02 EEPROM
 
-`i2c_bitbang.c` implements a portable open-drain bit-banged I2C master.
+`i2c.c` implements a portable open-drain bit-banged I2C master.
 `eeprom_read()` and `eeprom_write()` in the same file implement 8-byte page
 writes and random reads for a 24C02-compatible device. The board record provides
 SCL/SDA pins, address, size, and bus delay.
@@ -96,26 +102,26 @@ SCL/SDA pins, address, size, and bus delay.
 ### 5.3.6 SDIO
 
 `drivers/sdio/sdio.c` configures the board-provided SDIO pins and delegates the
-SD identification and block protocol to `soc_sdio_init()`,
-`soc_sdio_read_blocks()`, and `soc_sdio_write_blocks()`. The block size is
+SD identification and block protocol to `sdio_stm32_init()`,
+`sdio_stm32_read()`, and `sdio_stm32_write()`. The block size is
 512 bytes.
 
 ### 5.3.7 nRF24L01+
 
-`drivers/nrf24/nrf24l01.c` uses a generic SPI device plus board CS/CE/IRQ pins.
+`drivers/nrf24/nrf24.c` uses a generic SPI device plus board CS/CE/IRQ pins.
 It provides register read/write, payload send, and payload receive. The SPI
 device is selected by name in the board record.
 
 ### 5.3.8 FSMC LCD and touch
 
-`drivers/lcd/lcd_fsmc.c` configures FSMC through `soc_fsmc_init()` and uses the
+`drivers/lcd/lcd.c` configures FSMC through `fsmc_stm32_init()` and uses the
 board-provided command/data addresses. The default panel is an ILI9341-class
-controller. `drivers/touch/xpt2046.c` implements a bit-banged XPT2046 reader
+controller. `drivers/touch/touch.c` implements a bit-banged XPT2046 reader
 using the board touch pins.
 
 ### 5.3.9 RTC and USB device controller
 
-`drivers/rtc/rtc.c` wraps `soc_rtc_*`. `drivers/usb_dc/usb_dc.c` wraps the SoC
+`drivers/rtc/rtc.c` wraps the STM32 RTC backend. `drivers/usb_dc/usb_dc.c` wraps the USB
 USB device-controller clock/pin setup and exposes `usb_dc_api`; the protocol
 stack adapters use this device by name (`"usb-dc"`).
 

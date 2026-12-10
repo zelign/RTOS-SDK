@@ -77,3 +77,13 @@ rt_err_t rt_timer_control(rt_timer_t timer, int cmd, void *arg)
 	(void)timer; (void)cmd; (void)arg;
 	return RT_EOK;
 }
+
+void rt_mutex_drop_thread(rt_mutex_t mutex, rt_thread_t thread)
+{
+	(void)mutex; (void)thread;
+}
+rt_err_t rt_mutex_release(rt_mutex_t mutex)
+{
+	(void)mutex;
+	return RT_EOK;
+}

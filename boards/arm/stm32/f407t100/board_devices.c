@@ -19,6 +19,7 @@
 #include "usb_dc.h"
 #include "soc.h"
 
+#include "gpio.h"
 #define BOARD_CFG_UNUSED __attribute__((unused))
 
 static const struct led_config led0_cfg BOARD_CFG_UNUSED = { BOARD_LED0_PORT, BOARD_LED0_PIN, BOARD_LED_ACTIVE_LOW };
@@ -69,17 +70,17 @@ static const struct touch_config touch_cfg BOARD_CFG_UNUSED = {
 
 static void board_fsmc_pins_init(void)
 {
-	soc_gpio_clock_enable(GPIOD);
-	soc_gpio_clock_enable(GPIOE);
-	soc_gpio_clock_enable(GPIOF);
-	soc_gpio_clock_enable(GPIOG);
+	gpio_stm32_clock_enable(GPIOD);
+	gpio_stm32_clock_enable(GPIOE);
+	gpio_stm32_clock_enable(GPIOF);
+	gpio_stm32_clock_enable(GPIOG);
 	const uint8_t d_pins[] = {0, 1, 4, 5, 8, 9, 10, 14, 15};
 	for (unsigned i = 0; i < sizeof(d_pins); i++)
-		soc_gpio_config(GPIOD, d_pins[i], SOC_GPIO_AF_PP, SOC_GPIO_NOPULL, 12);
+		gpio_stm32_pin_configure(GPIOD, d_pins[i], GPIO_STM32_AF_PP, GPIO_STM32_NOPULL, 12);
 	for (int p = 7; p < 16; p++)
-		soc_gpio_config(GPIOE, p, SOC_GPIO_AF_PP, SOC_GPIO_NOPULL, 12);
-	soc_gpio_config(GPIOF, 12, SOC_GPIO_AF_PP, SOC_GPIO_NOPULL, 12);
-	soc_gpio_config(GPIOG, 12, SOC_GPIO_AF_PP, SOC_GPIO_NOPULL, 12);
+		gpio_stm32_pin_configure(GPIOE, p, GPIO_STM32_AF_PP, GPIO_STM32_NOPULL, 12);
+	gpio_stm32_pin_configure(GPIOF, 12, GPIO_STM32_AF_PP, GPIO_STM32_NOPULL, 12);
+	gpio_stm32_pin_configure(GPIOG, 12, GPIO_STM32_AF_PP, GPIO_STM32_NOPULL, 12);
 }
 
 static const struct lcd_config lcd_cfg BOARD_CFG_UNUSED = {

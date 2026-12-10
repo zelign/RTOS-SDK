@@ -4,10 +4,13 @@ set_target_properties(${CUR_LIB} PROPERTIES CUR_LIB_DIR ${CMAKE_CURRENT_SOURCE_D
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/core)
 
-if(CONFIG_CLOCK)
+# Clock and GPIO carry the low-level SoC clock/GPIO primitives that other
+# drivers depend on, so their STM32 backends are compiled even when the
+# optional public clock/GPIO device is disabled.
+if(CONFIG_CLOCK OR CONFIG_SOC_STM32F1 OR CONFIG_SOC_STM32F4)
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/clock)
 endif()
-if(CONFIG_GPIO)
+if(CONFIG_GPIO OR CONFIG_SOC_STM32F1 OR CONFIG_SOC_STM32F4)
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/gpio)
 endif()
 if(CONFIG_LED)
@@ -54,9 +57,6 @@ target_link_libraries(${CUR_LIB}
 )
 if(SDK_KERNEL_LIB)
 	target_link_libraries(${CUR_LIB} PUBLIC ${SDK_KERNEL_LIB})
-endif()
-if(CONFIG_CLI_LIB)
-	target_include_directories(${CUR_LIB} PUBLIC ${SDK_DIR}/lib/FreeRTOS_CLI)
 endif()
 
 add_link_libs(${CUR_LIB})

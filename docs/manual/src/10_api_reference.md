@@ -19,47 +19,42 @@ success unless stated otherwise; `-1` indicates an error.
 | `python3 scripts/sdk_build.py --config PATH` | Build a saved `.config` |
 | `tools/mkimg/mkimg --help` | Create FAT images |
 
-## 10.2 `soc.h`
+## 10.2 Driver backend interfaces
+
+`soc.h` contains the CMSIS register contract only.  The public STM32 driver
+backend helpers are declared in the corresponding driver headers.
+
+`drivers/clock/clock.h`:
 
 ```c
-int soc_clock_init(void);
-uint32_t soc_clock_hz(void);
-void soc_delay_us(uint32_t us);
-
-int soc_gpio_clock_enable(const void *port);
-int soc_gpio_config(const void *port, uint8_t pin,
-                    enum soc_gpio_mode mode,
-                    enum soc_gpio_pull pull, uint8_t af);
-void soc_gpio_set(const void *port, uint8_t pin, int value);
-int soc_gpio_get(const void *port, uint8_t pin);
-
-int soc_uart_init(const void *base, uint32_t pclk_hz, uint32_t baud);
-void soc_uart_putc(const void *base, char c);
-int soc_uart_getc(const void *base);
-
-int soc_spi_init(const void *base, uint32_t prescaler);
-uint8_t soc_spi_transfer(const void *base, uint8_t tx);
-
-int soc_sdio_init(const void *base);
-int soc_sdio_read_blocks(const void *base, uint32_t block,
-                         void *buf, uint32_t count);
-int soc_sdio_write_blocks(const void *base, uint32_t block,
-                          const void *buf, uint32_t count);
-
-int soc_fsmc_init(const void *base, uint32_t bcr, uint32_t btr);
-int soc_rtc_init(const void *base);
-uint32_t soc_rtc_get(const void *base);
-void soc_rtc_set(const void *base, uint32_t value);
-int soc_usb_dc_init(const void *base);
-void soc_usb_dc_deinit(const void *base);
+int clock_stm32_init(void);
+uint32_t clock_stm32_get_hz(void);
+void k_busy_wait(uint32_t usec);
 ```
 
-`enum soc_gpio_mode`: `SOC_GPIO_INPUT`, `SOC_GPIO_OUTPUT_PP`,
-`SOC_GPIO_OUTPUT_OD`, `SOC_GPIO_AF_PP`, `SOC_GPIO_AF_OD`,
-`SOC_GPIO_AF_INPUT`, `SOC_GPIO_ANALOG`.
+`drivers/gpio/gpio.h`:
 
-`enum soc_gpio_pull`: `SOC_GPIO_NOPULL`, `SOC_GPIO_PULLUP`,
-`SOC_GPIO_PULLDOWN`.
+```c
+enum gpio_stm32_mode {
+    GPIO_STM32_INPUT, GPIO_STM32_OUTPUT_PP, GPIO_STM32_OUTPUT_OD,
+    GPIO_STM32_AF_PP, GPIO_STM32_AF_OD, GPIO_STM32_AF_INPUT,
+    GPIO_STM32_ANALOG,
+};
+enum gpio_stm32_pull {
+    GPIO_STM32_NOPULL, GPIO_STM32_PULLUP, GPIO_STM32_PULLDOWN,
+};
+
+int gpio_stm32_clock_enable(const void *port);
+int gpio_stm32_pin_configure(const void *port, uint8_t pin,
+                             enum gpio_stm32_mode mode,
+                             enum gpio_stm32_pull pull, uint8_t af);
+void gpio_stm32_pin_set(const void *port, uint8_t pin, int value);
+int gpio_stm32_pin_get(const void *port, uint8_t pin);
+```
+
+The UART, SPI, SDIO, FSMC, RTC and USB register backends are `static` helpers
+inside their driver source files (`usart.c`, `spi.c`, `sdio.c`,
+`lcd.c`, `rtc.c`, `usb_dc.c`) and are not part of the public API.
 
 ## 10.3 `device.h`
 

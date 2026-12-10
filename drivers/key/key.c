@@ -5,19 +5,20 @@
 #include "key.h"
 #include "soc.h"
 
+#include "gpio.h"
 int key_device_init(const struct device *dev)
 {
 	const struct key_config *cfg = dev->config;
-	soc_gpio_clock_enable(cfg->port);
-	soc_gpio_config(cfg->port, cfg->pin, SOC_GPIO_INPUT,
-			cfg->pull_up ? SOC_GPIO_PULLUP : SOC_GPIO_PULLDOWN, 0);
+	gpio_stm32_clock_enable(cfg->port);
+	gpio_stm32_pin_configure(cfg->port, cfg->pin, GPIO_STM32_INPUT,
+			cfg->pull_up ? GPIO_STM32_PULLUP : GPIO_STM32_PULLDOWN, 0);
 	return 0;
 }
 
 static int key_pressed(const struct device *dev)
 {
 	const struct key_config *cfg = dev->config;
-	int level = soc_gpio_get(cfg->port, cfg->pin);
+	int level = gpio_stm32_pin_get(cfg->port, cfg->pin);
 	return cfg->active_low ? !level : level;
 }
 

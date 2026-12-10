@@ -9,16 +9,16 @@
 #define configUSE_TICK_HOOK 0
 #define configCPU_CLOCK_HZ 11059200UL
 #define configTICK_RATE_HZ 100
-#define configMAX_PRIORITIES 1
+#define configMAX_PRIORITIES 4
 #define configMINIMAL_STACK_SIZE 16
 #define configSTACK_START 0x08
 #define configTOTAL_HEAP_SIZE 128
 #define configMAX_TASK_NAME_LEN 4
 #define configUSE_16_BIT_TICKS 1
 #define configIDLE_SHOULD_YIELD 0
-#define configUSE_MUTEXES 0
+#define configUSE_MUTEXES 1
 #define configUSE_RECURSIVE_MUTEXES 0
-#define configUSE_COUNTING_SEMAPHORES 0
+#define configUSE_COUNTING_SEMAPHORES 1
 #define configUSE_QUEUE_SETS 0
 #define configUSE_TASK_NOTIFICATIONS 0
 #define configUSE_TRACE_FACILITY 0
@@ -39,11 +39,11 @@
 #define configCHECK_FOR_STACK_OVERFLOW 0
 #define configUSE_MALLOC_FAILED_HOOK 0
 #define INCLUDE_vTaskDelay 1
-#define INCLUDE_vTaskDelete 0
+#define INCLUDE_vTaskDelete 1
 #define INCLUDE_vTaskSuspend 0
-#define INCLUDE_xTaskGetTickCount 0
-#define INCLUDE_xTaskGetCurrentTaskHandle 0
-#define INCLUDE_xTaskGetSchedulerState 0
+#define INCLUDE_xTaskGetTickCount 1
+#define INCLUDE_xTaskGetCurrentTaskHandle 1
+#define INCLUDE_xTaskGetSchedulerState 1
 #define configASSERT(x) do { if ((x) == 0) { for (;;) ; } } while (0)
 
 #endif

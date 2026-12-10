@@ -1,0 +1,16 @@
+config CLI_LIB
+	bool "POSIX command line"
+	depends on POSIX
+	default n
+	help
+	  Small POSIX-thread based command shell.  No kernel API is called
+	  directly; the shell uses pthread and the console driver.
+
+if CLI_LIB
+
+config FLASH_CMD
+	bool "Flash shell command"
+	depends on FLASH
+	default y
+
+endif

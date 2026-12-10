@@ -6,6 +6,7 @@
 #include "soc.h"
 #include <string.h>
 
+#include "gpio.h"
 #define CMD_WRITE_ENABLE 0x06
 #define CMD_READ_STATUS1 0x05
 #define CMD_READ_DATA 0x03
@@ -23,7 +24,7 @@ static const struct spi_api *spi_of(const struct flash_config *cfg)
 
 static void cs(const struct flash_config *cfg, int select)
 {
-	soc_gpio_set(cfg->cs_port, cfg->cs_pin, select ? 0 : 1);
+	gpio_stm32_pin_set(cfg->cs_port, cfg->cs_pin, select ? 0 : 1);
 }
 
 static uint8_t read_status(const struct flash_config *cfg)
@@ -58,10 +59,10 @@ int flash_device_init(const struct device *dev)
 {
 	const struct flash_config *cfg = dev->config;
 	flash_block_api.block_count = cfg->size / cfg->sector_size;
-	soc_gpio_clock_enable(cfg->cs_port);
-	soc_gpio_config(cfg->cs_port, cfg->cs_pin, SOC_GPIO_OUTPUT_PP,
-			SOC_GPIO_NOPULL, 0);
-	soc_gpio_set(cfg->cs_port, cfg->cs_pin, 1);
+	gpio_stm32_clock_enable(cfg->cs_port);
+	gpio_stm32_pin_configure(cfg->cs_port, cfg->cs_pin, GPIO_STM32_OUTPUT_PP,
+			GPIO_STM32_NOPULL, 0);
+	gpio_stm32_pin_set(cfg->cs_port, cfg->cs_pin, 1);
 	return 0;
 }
 

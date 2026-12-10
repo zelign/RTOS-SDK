@@ -4,7 +4,9 @@
  */
 
 #include "posix.h"
+#if !defined(__SDCC)
 #include "board_init.h"
+#endif
 #include <os.h>
 
 #define POSIX_TASK_PRIO_BASE 10u
@@ -333,7 +335,7 @@ int clock_gettime(clockid_t clock_id, struct timespec *tp)
 		return -1;
 	OS_ERR err;
 	OS_TICK ticks = OSTimeGet(&err);
-	uint32_t ms = (uint32_t)((uint64_t)ticks * 1000u / OSCfg_TickRate_Hz);
+	uint32_t ms = (uint32_t)((uint32_t)ticks * 1000u / OSCfg_TickRate_Hz);
 	tp->tv_sec = (time_t)(ms / 1000u);
 	tp->tv_nsec = (long)((ms % 1000u) * 1000000u);
 	return 0;
@@ -364,11 +366,15 @@ int usleep(useconds_t usec)
 	return 0;
 }
 
+static int (*posix_main_entry)(void);
+
 static void posix_main_task(void *arg)
 {
+#if !defined(__SDCC)
 	OS_CPU_SysTickInitFreq((CPU_INT32U)SystemCoreClock);
-	int (*entry)(void) = arg;
-	entry();
+#endif
+	(void)arg;
+	posix_main_entry();
 	OS_ERR err;
 	OSTaskDel(0, &err);
 }
@@ -385,7 +391,8 @@ void rtos_kernel_run(int (*entry)(void))
 	static OS_TCB tcb;
 	static CPU_STK stack[POSIX_STACK_WORDS];
 	OS_ERR err;
-	OSTaskCreate(&tcb, "main", posix_main_task, (void *)entry,
+	posix_main_entry = entry;
+	OSTaskCreate(&tcb, "main", posix_main_task, NULL,
 		     POSIX_TASK_PRIO_BASE - 1u, stack, POSIX_STACK_WORDS / 10u,
 		     POSIX_STACK_WORDS, 0, 0, NULL, OS_OPT_TASK_STK_CHK, &err);
 	OSStart(&err);
