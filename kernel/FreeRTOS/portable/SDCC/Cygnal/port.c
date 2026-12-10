@@ -1,6 +1,6 @@
 /*
- * FreeRTOS Kernel V10.5.1
- * Copyright (C) 2021 Amazon.com, Inc. or its affiliates.  All Rights Reserved.
+ * FreeRTOS Kernel <DEVELOPMENT BRANCH>
+ * Copyright (C) 2021 Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  * SPDX-License-Identifier: MIT
  *
@@ -54,15 +54,15 @@
 
 /* Used during a context switch to store the size of the stack being copied
 to or from XRAM. */
-data static uint8_t ucStackBytes;
+static __data uint8_t ucStackBytes;
 
 /* Used during a context switch to point to the next byte in XRAM from/to which
 a RAM byte is to be copied. */
-xdata static StackType_t * data pxXRAMStack;
+static __xdata StackType_t * __data pxXRAMStack;
 
 /* Used during a context switch to point to the next byte in RAM from/to which
 an XRAM byte is to be copied. */
-data static StackType_t * data pxRAMStack;
+static __data StackType_t * __data pxRAMStack;
 
 /* We require the address of the pxCurrentTCB variable, but don't want to know
 any details of its type. */
@@ -86,10 +86,10 @@ static void prvSetupTimerInterrupt( void );
         /* pxCurrentTCB points to a TCB which itself points to the location into            \
         which the first stack byte should be copied. Set pxXRAMStack to point               \
         to the location into which the first stack byte is to be copied. */                 \
-        pxXRAMStack = ( xdata StackType_t * ) *( ( xdata StackType_t ** ) pxCurrentTCB );   \
+        pxXRAMStack = ( __xdata StackType_t * ) *( ( __xdata StackType_t ** ) pxCurrentTCB );   \
                                                                                             \
         /* Set pxRAMStack to point to the first byte to be coped from the stack. */         \
-        pxRAMStack = ( data StackType_t * data ) configSTACK_START;                         \
+        pxRAMStack = ( __data StackType_t * ) configSTACK_START;                         \
                                                                                             \
         /* Calculate the size of the stack we are about to copy from the current            \
         stack pointer value. */                                                             \
@@ -119,8 +119,8 @@ static void prvSetupTimerInterrupt( void );
 {                                                                                           \
         /* Setup the pointers as per portCOPY_STACK_TO_XRAM(), but this time to             \
         copy the data back out of XRAM and into the stack. */                               \
-        pxXRAMStack = ( xdata StackType_t * ) *( ( xdata StackType_t ** ) pxCurrentTCB );   \
-        pxRAMStack = ( data StackType_t * data ) ( configSTACK_START - 1 );                 \
+        pxXRAMStack = ( __xdata StackType_t * ) *( ( __xdata StackType_t ** ) pxCurrentTCB );   \
+        pxRAMStack = ( __data StackType_t * ) ( configSTACK_START - 1 );                 \
                                                                                             \
         /* The first value stored in XRAM was the size of the stack - i.e. the              \
         number of bytes we need to copy back. */                                            \
@@ -419,7 +419,3 @@ const uint8_t ucHighCaptureByte = ( uint8_t ) ( ulCaptureValue >> ( uint32_t ) 8
         /* Restore the original SFR page. */
         SFRPAGE = ucOriginalSFRPage;
 }
-
-
-
-

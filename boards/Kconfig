@@ -136,15 +136,43 @@ config BOARD_NAME
 
 config BOARD
 	string
-	default "stc89c52"
+	default "stc89c51" if STC_89C51
+	default "stc89c51rc" if STC_89C51RC
+	default "stc89c52" if STC_89C52 || STC_89C52RC
+
+config CHIP
+	string
+	default "stc89c51" if STC_89C51
+	default "stc89c51rc" if STC_89C51RC
+	default "stc89c52" if STC_89C52 || STC_89C52RC
 
 config SOC
 	string
-	default "stc89c52"
+	default "stc89c51" if STC_89C51 || STC_89C51RC
+	default "stc89c52" if STC_89C52 || STC_89C52RC
+
+config SOC_STC89C51
+	bool
+	default y if STC_89C51 || STC_89C51RC
 
 config SOC_STC89C52
 	bool
 	default y if STC_89C52 || STC_89C52RC
+
+config CODE_SIZE
+	int "SDCC code size (bytes)"
+	default 4096 if STC_89C51 || STC_89C51RC
+	default 8192 if STC_89C52 || STC_89C52RC
+	range 1024 1048576
+
+config XRAM_SIZE
+	int "SDCC external RAM size (bytes)"
+	default 0
+	range 0 1048576
+
+config MODEL
+	string "SDCC memory model"
+	default "small"
 
 config BOARD_VERSION
 	string

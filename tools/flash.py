@@ -9,6 +9,7 @@ handled by st-flash.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -54,7 +55,13 @@ def main() -> int:
 
     if state.get("arch") == "8051":
         print("8051 firmware:", image)
-        print("flashing requires an STC ISP tool (e.g. stcgal); st-flash is ARM-only.")
+        cmd = os.environ.get("STC_ISP_CMD")
+        if cmd:
+            print("[west flash]", cmd, str(image))
+            return subprocess.call(cmd.split() + [str(image)])
+        print("Use STC-ISP: select the STC89C51/STC89C52 MCU, COM port,")
+        print("open this HEX file, then power-cycle the board.")
+        print("Or set STC_ISP_CMD (e.g. 'stcgal -P stc89') for a CLI programmer.")
         return 2
 
     st_flash = SDK_DIR / "tools" / "stlink" / "build" / "bin" / "st-flash"

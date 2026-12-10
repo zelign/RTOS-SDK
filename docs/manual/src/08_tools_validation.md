@@ -19,7 +19,10 @@ output/arm-f103z100mini-freertos-stm32f1/z100mini.hex
 output/arm-f407t100-freertos-stm32f4/z100mini.hex
 ```
 
-8051 targets are reported as requiring an STC ISP tool; st-flash is ARM-only.
+8051 targets are reported with the firmware path and STC-ISP instructions.
+Open the generated `firmware.hex` in STC-ISP, select the STC89C51/STC89C52
+MCU and COM port, then power-cycle the board. A command-line programmer can be
+selected with `STC_ISP_CMD` (for example `stcgal -P stc89`).
 
 ## 8.2 mkimg
 
@@ -41,24 +44,28 @@ minimum. It is useful for preparing SD-card or SPI-flash file-system images.
 
 | Group | Configurations |
 | --- | --- |
-| Kernel | FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread Nano |
+| Kernel | FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread Nano (ARM and 8051) |
 | Drivers | GPIO/LED/KEY, UART, SPI/NOR, I2C/EEPROM, SDIO, nRF24, LCD, touch, RTC, USB DC, all drivers |
-| Boards | F103 Z100 Mini, F407 T100, STC89C52 |
+| Boards | F103 Z100 Mini, F407 T100, STC89C51, STC89C52 (bare metal and four kernels) |
 | USB | CherryUSB CDC, TinyUSB CDC |
 | File systems | littlefs, FatFs, FileX |
 | Settings | FlashDB + settings |
 | libc | nanoprintf |
 
-The current matrix has 24 entries and all pass compilation/linking. The
+The current matrix has 29 entries and all pass compilation/linking. The
 summary is regenerated at `output/validation/summary.md`.
 
 ## 8.4 Validation limits
 
-No physical Z100 Mini, F407 T100, or STC89C52 board and no compatible QEMU
+No physical Z100 Mini, F407 T100, or STC89C5x board and no compatible QEMU
 machine model were available in the validation environment. Runtime behaviour
-(LED/UART/SD/USB/FS actual I/O) therefore remains to be exercised on hardware.
-The build matrix proves that every configuration is syntactically and
-structurally complete and links into a firmware image.
+(LED/UART/SD/USB/FS actual I/O and 8051 kernel scheduling) therefore remains to
+be exercised on hardware. The build matrix proves that every configuration is
+syntactically and structurally complete and links into a firmware image.
+
+8051 kernel images use relaxed code/XRAM limits for link validation and do not
+fit the 4 KiB/8 KiB flash of a stock STC89C51/52. Hardware execution requires a
+larger 8051 variant or a reduced kernel port.
 
 ## 8.5 Memory-usage note
 

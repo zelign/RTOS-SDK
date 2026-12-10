@@ -33,8 +33,13 @@ extern "C" {
  * rt_container_of - return the start address of struct type, while ptr is the
  * member of struct type.
  */
+#if defined(__SDCC)
+#define rt_container_of(ptr, type, member) \
+    ((type *)((char *)(ptr) - offsetof(type, member)))
+#else
 #define rt_container_of(ptr, type, member) \
     ((type *)((char *)(ptr) - (unsigned long)(&((type *)0)->member)))
+#endif
 
 
 /**

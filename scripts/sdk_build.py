@@ -183,8 +183,8 @@ def main() -> int:
                         prj_cfg)
         values = read_config(work / ".config")
         ident = build_identity(values, info)
-        build_dir = Path(args.build_dir) if args.build_dir else \
-            OUTPUT_DIR / ident["build_name"]
+        build_dir = (Path(args.build_dir).resolve() if args.build_dir else
+                     OUTPUT_DIR / ident["build_name"])
         if args.clean and build_dir.exists():
             shutil.rmtree(build_dir)
         config_out = build_dir / "config"

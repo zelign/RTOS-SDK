@@ -133,6 +133,23 @@ int main(void)
 }
 ```
 
+## 6.7 8051 kernel ports
+
+The 8051 product compiles four kernel configurations:
+
+* **FreeRTOS** — the official SDCC/Cygnal 8051 port, adapted to the STC Timer 2
+  register names through `freertos_cygnal_compat.h`.
+* **uC/OS-II** — portable kernel sources with a project-side 8051 port.
+* **uC/OS-III** — portable kernel sources with a minimal uC/CPU-compatible
+  8051 header and project-side port.
+* **RT-Thread Nano** — a project-side 8051 libcpu/compiler adapter.
+
+The FreeRTOS port contains the upstream context-switch logic. The uC/OS-II,
+uC/OS-III and RT-Thread 8051 ports provide build-compatible context-switch,
+timer and heap stubs; they are validated for compilation/linking only. Real
+8051 scheduling and STC-ISP execution are not hardware-validated in this
+environment.
+
 ## 6.6 Constraints
 
 * uC/OS-II and uC/OS-III priorities are mapped to fixed task priority ranges;

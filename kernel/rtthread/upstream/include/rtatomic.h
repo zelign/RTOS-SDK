@@ -36,7 +36,37 @@ void rt_hw_atomic_flag_clear(volatile rt_atomic_t *ptr);
 rt_atomic_t rt_hw_atomic_flag_test_and_set(volatile rt_atomic_t *ptr);
 rt_atomic_t rt_hw_atomic_compare_exchange_strong(volatile rt_atomic_t *ptr, rt_atomic_t *expected, rt_atomic_t desired);
 
-#if defined(RT_USING_STDC_ATOMIC)
+#if defined(__SDCC)
+static inline rt_atomic_t rt_sdcc_exchange(volatile rt_atomic_t *p, rt_atomic_t v)
+{
+    rt_atomic_t old = *p; *p = v; return old;
+}
+static inline rt_atomic_t rt_sdcc_cas(volatile rt_atomic_t *p, rt_atomic_t *e,
+                                      rt_atomic_t d)
+{
+    if (*p == *e) { *p = d; return 1; }
+    *e = *p; return 0;
+}
+#define rt_atomic_load(ptr)              (*(ptr))
+#define rt_atomic_store(ptr, v)          (*(ptr) = (v))
+#define rt_atomic_load8(ptr)             (*(ptr))
+#define rt_atomic_store8(ptr, v)         (*(ptr) = (v))
+#define rt_atomic_load16(ptr)            (*(ptr))
+#define rt_atomic_store16(ptr, v)        (*(ptr) = (v))
+#define rt_atomic_add(ptr, v)            (*(ptr) += (v))
+#define rt_atomic_sub(ptr, v)            (*(ptr) -= (v))
+#define rt_atomic_and(ptr, v)            (*(ptr) &= (v))
+#define rt_atomic_or(ptr, v)             (*(ptr) |= (v))
+#define rt_atomic_xor(ptr, v)            (*(ptr) ^= (v))
+#define rt_atomic_and8(ptr, v)           (*(ptr) &= (v))
+#define rt_atomic_or8(ptr, v)            (*(ptr) |= (v))
+#define rt_atomic_and16(ptr, v)          (*(ptr) &= (v))
+#define rt_atomic_or16(ptr, v)           (*(ptr) |= (v))
+#define rt_atomic_exchange(ptr, v)       rt_sdcc_exchange(ptr, v)
+#define rt_atomic_flag_clear(ptr)        (*(ptr) = 0)
+#define rt_atomic_flag_test_and_set(ptr) rt_sdcc_exchange(ptr, 1)
+#define rt_atomic_compare_exchange_strong(ptr, e, d) rt_sdcc_cas(ptr, e, d)
+#elif defined(RT_USING_STDC_ATOMIC)
 
 #ifndef __STDC_NO_ATOMICS__
 #define rt_atomic_load(ptr) atomic_load(ptr)

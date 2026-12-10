@@ -1,6 +1,22 @@
-STC89C51 (8051)
-===============
+STC89C51 (8051) board
+=====================
 
-Placeholder for the STC89C51 variant.  It is pin-compatible with the
-STC89C52 board support; copy ../stc89c52 and change the part-specific memory
-size in the board readme/defconfig when a real carrier is used.
+Board data:
+  MCU          : STC89C51, 8051-compatible, 11.0592 MHz crystal
+  Code flash   : 4096 bytes
+  RAM          : 128 bytes
+  LED          : P2.0, active low
+  Key          : P3.2
+  UART         : P3.1 TX, P3.0 RX
+
+The carrier pin mapping is the same generic layout used by the STC89C52
+board support.  Change board_cfg.h only if a different carrier is used.
+
+Build (bare metal):
+  west config        # select 8051_c51_stc89c51_8051_defconfig
+  west build
+
+Output:
+  output/8051-stc89c51-none-stc89c51/firmware.hex
+
+Toolchain: SDCC (mcs51, small model) and packihx.

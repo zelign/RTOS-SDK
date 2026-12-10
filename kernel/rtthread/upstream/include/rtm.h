@@ -40,7 +40,11 @@ const struct rt_module_symtab __rtmsym_##symbol rt_section("RTMSymTab")= \
 #endif
 
 #else
+#if defined(__SDCC)
+#define RTM_EXPORT(symbol) extern int __rtmsym_##symbol
+#else
 #define RTM_EXPORT(symbol)
+#endif
 #endif
 
 #endif

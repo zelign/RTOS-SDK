@@ -104,6 +104,16 @@
 #define rt_noreturn
 #define rt_inline                   static inline
 #define rt_always_inline            rt_inline
+#elif defined (__SDCC)            /* SDCC (8051) port adapter */
+#define rt_section(x)
+#define rt_used
+#define rt_align(n)
+#define rt_packed(declare)          declare
+#define rt_weak
+#define rt_typeof                   __typeof__
+#define rt_noreturn
+#define rt_inline                   static
+#define rt_always_inline            static
 #else                              /* Unkown Compiler */
     #error not supported tool chain
 #endif /* __ARMCC_VERSION */

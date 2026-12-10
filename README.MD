@@ -10,16 +10,21 @@ settings store.
 ## Features
 
 * **Boards**: 普中 F103 Z100 Mini (STM32F103ZET6), 普中 F407 定通 T100
-  (STM32F407ZGT6), STC89C52 (8051).
+  (STM32F407ZGT6), STC89C51/STC89C52 (8051).
 * **Kernels**: FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread Nano, bare metal.
+  The 8051 targets build the same four kernels; see the validation caveat below.
 * **POSIX layer**: threads, mutexes, semaphores, message queues, clock/delay.
 * **Drivers**: GPIO, LED, key, USART, SPI, I2C/24C02, SPI NOR flash (W25Q16/
   W25Q64), SDIO, nRF24L01+, FSMC LCD, XPT2046 touch, RTC, USB device controller.
 * **USB stacks**: CherryUSB CDC, TinyUSB CDC.
 * **File systems**: littlefs, FatFs, Eclipse FileX.
 * **Storage**: FlashDB + settings + FAL RAM backend.
-* **Tooling**: stlink build/flash, FAT image creation (`tools/mkimg`), 24-entry
-  build validation matrix.
+* **Tooling**: stlink build/flash, STC-ISP download guidance, FAT image creation
+  (`tools/mkimg`), and a 29-entry build validation matrix.
+
+> 8051 kernel builds are build/link validated with relaxed code/XRAM sizes.
+> The generated images exceed the 4 KiB/8 KiB code flash of the STC89C51/52
+> parts; running them requires a larger 8051 variant or a reduced port.
 
 ## Environment
 
@@ -44,7 +49,7 @@ sudo apt install gcc-arm-none-eabi sdcc libusb-1.0-0-dev \
 west config      # single-level defconfig selector; saved to .west/config
 west build       # build the saved configuration
 west validate    # build every supported configuration
-west flash       # flash the saved ARM image with st-flash
+west flash       # ARM: st-flash; 8051: prints STC-ISP instructions
 west stlink      # build tools/stlink
 west clean       # remove output/ and the saved configuration
 west setup       # refresh the /opt venv
@@ -65,7 +70,8 @@ Examples:
 ```
 output/arm-f103z100mini-freertos-stm32f1/z100mini.hex
 output/arm-f407t100-freertos-stm32f4/z100mini.hex
-output/8051-stc89c52-none-stc89c52/firmware.hex
+output/8051-stc89c51-none-stc89c51/firmware.hex
+output/8051-stc89c52-freertos-stc89c52/firmware.hex
 ```
 
 ## Directory layout

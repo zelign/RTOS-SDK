@@ -11,6 +11,8 @@
 #define BOARD_NAME_STR "stc89c52"
 #define BOARD_SOC_STR "stc89c52"
 #define BOARD_XTAL_HZ 11059200UL
+#define BOARD_CODE_SIZE 8192
+#define BOARD_XRAM_SIZE 0
 
 #define BOARD_LED_PORT 2
 #define BOARD_LED_BIT 0

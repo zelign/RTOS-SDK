@@ -18,9 +18,13 @@ SPI1 PB3/4/5 AF5; W25Q16 CS PB14; 24C02 PB8/PB9; SDIO PC8–PC12/PD2 AF12;
 nRF24L01 CE PG6/CS PG7/IRQ PG8; USB PA11/PA12 AF10; FSMC LCD NE4 PG12 and
 RS A6 PF12, BL PB15; XPT2046 PB0/PB2/PF11/PC13/PB1; RTC LSE.
 
-## STC89C52
+## STC89C51 / STC89C52
 
 LED P2.0 active low; key P3.2; UART P3.1/P3.0; 11.0592 MHz crystal.
+STC89C51: 4 KiB flash / 128 B RAM. STC89C52: 8 KiB flash / 256 B RAM.
+The 8051 kernel configurations (FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread) are
+build/link validated with relaxed limits and are not flash-fit for the stock
+parts.
 
 ## Notes
 

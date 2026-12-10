@@ -52,7 +52,7 @@ RTOS-SDK addresses the problem with three separations:
 | --- | --- | --- | --- |
 | ARM Cortex-M3 | 普中 F103 Z100 Mini | STM32F103ZET6 | FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread, bare metal |
 | ARM Cortex-M4 | 普中 F407 定通 T100 | STM32F407ZGT6 | FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread, bare metal |
-| 8051 | STC89C52 carrier | STC89C52 | bare metal |
+| 8051 | STC89C51/STC89C52 carrier | STC89C51, STC89C52 | bare metal, plus build-validated FreeRTOS/uC-OS/RT-Thread ports |
 
 ## 1.5 Contributions
 

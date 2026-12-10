@@ -1,9 +1,49 @@
 {
+  "8051_c51_stc89c51_8051_defconfig": {
+    "defconfig": "8051_c51_stc89c51_8051_defconfig",
+    "arch": "8051",
+    "board": "stc89c51",
+    "kernel": "none",
+    "product": "8051",
+    "soc": "stc89c51"
+  },
   "8051_c51_stc89c52_8051_defconfig": {
     "defconfig": "8051_c51_stc89c52_8051_defconfig",
     "arch": "8051",
     "board": "stc89c52",
     "kernel": "none",
+    "product": "8051",
+    "soc": "stc89c52"
+  },
+  "8051_c51_stc89c52_freertos_8051_defconfig": {
+    "defconfig": "8051_c51_stc89c52_freertos_8051_defconfig",
+    "arch": "8051",
+    "board": "stc89c52",
+    "kernel": "freertos",
+    "product": "8051",
+    "soc": "stc89c52"
+  },
+  "8051_c51_stc89c52_rtthread_8051_defconfig": {
+    "defconfig": "8051_c51_stc89c52_rtthread_8051_defconfig",
+    "arch": "8051",
+    "board": "stc89c52",
+    "kernel": "rtthread",
+    "product": "8051",
+    "soc": "stc89c52"
+  },
+  "8051_c51_stc89c52_ucos2_8051_defconfig": {
+    "defconfig": "8051_c51_stc89c52_ucos2_8051_defconfig",
+    "arch": "8051",
+    "board": "stc89c52",
+    "kernel": "ucos2",
+    "product": "8051",
+    "soc": "stc89c52"
+  },
+  "8051_c51_stc89c52_ucos3_8051_defconfig": {
+    "defconfig": "8051_c51_stc89c52_ucos3_8051_defconfig",
+    "arch": "8051",
+    "board": "stc89c52",
+    "kernel": "ucos3",
     "product": "8051",
     "soc": "stc89c52"
   },

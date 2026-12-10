@@ -105,7 +105,12 @@ Examples:
 
 * `arm_stm32_f103z100mini_drivers_z100mini_defconfig`
 * `arm_stm32_f407t100_drivers_z100mini_defconfig`
+* `8051_c51_stc89c51_8051_defconfig`
 * `8051_c51_stc89c52_8051_defconfig`
+* `8051_c51_stc89c52_freertos_8051_defconfig`
+* `8051_c51_stc89c52_ucos2_8051_defconfig`
+* `8051_c51_stc89c52_ucos3_8051_defconfig`
+* `8051_c51_stc89c52_rtthread_8051_defconfig`
 
 ## 3.5 Build output
 
@@ -119,7 +124,8 @@ Examples:
 
 * `output/arm-f103z100mini-freertos-stm32f1/`
 * `output/arm-f407t100-freertos-stm32f4/`
-* `output/8051-stc89c52-none-stc89c52/`
+* `output/8051-stc89c51-none-stc89c51/`
+* `output/8051-stc89c52-freertos-stc89c52/`
 
 Each directory contains `config/.config`, `config/autoconfig.h`,
 `config/autoconfig.cmake`, object files, a map file, and the firmware images.

@@ -68,9 +68,12 @@ The LCD panel controller is not named in the schematic. The portable LCD driver
 uses the ILI9341 command set; only the controller initialization sequence would
 change for a different panel.
 
-## 4.4 STC89C52
+## 4.4 STC89C51 and STC89C52
 
-Board directory: `boards/8051/c51/stc89c52/`.
+Board directories:
+
+* `boards/8051/c51/stc89c51/`
+* `boards/8051/c51/stc89c52/`
 
 | Signal | Pin |
 | --- | --- |
@@ -79,9 +82,16 @@ Board directory: `boards/8051/c51/stc89c52/`.
 | UART | P3.1 TX, P3.0 RX |
 | Clock | 11.0592 MHz |
 
-The 8051 product is built with SDCC and `packihx`; it supports the bare-metal
-kernel option only. STC12/STC15/STC32G placeholders document the extension
-points.
+The STC89C51 has 4 KiB code flash and 128 B RAM; the STC89C52 has 8 KiB code
+flash and 256 B RAM. Both use the same generic carrier pin mapping and are
+built with SDCC and `packihx`.
+
+The 8051 product links FreeRTOS, uC/OS-II, uC/OS-III and RT-Thread Nano. Because
+these kernels exceed the small code/RAM budgets of the STC89C5x parts, their
+defconfigs set `CONFIG_CODE_SIZE=65536`, `CONFIG_XRAM_SIZE=4096` and
+`CONFIG_MODEL="large"` for build/link validation. The generated images are not
+flash-fit for a stock STC89C52; a larger 8051 variant or a reduced port is
+required for hardware execution. STC32G has been removed from the tree.
 
 ## 4.5 Adding a board
 

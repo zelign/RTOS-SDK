@@ -52,6 +52,11 @@ CASES = [
     Case("libc", "arm_stm32_f103z100mini_nanoprintf_z100mini_defconfig"),
     Case("driver", "arm_stm32_f407t100_drivers_z100mini_defconfig"),
     Case("board", "8051_c51_stc89c52_8051_defconfig"),
+    Case("board", "8051_c51_stc89c51_8051_defconfig"),
+    Case("kernel-8051", "8051_c51_stc89c52_freertos_8051_defconfig"),
+    Case("kernel-8051", "8051_c51_stc89c52_ucos2_8051_defconfig"),
+    Case("kernel-8051", "8051_c51_stc89c52_ucos3_8051_defconfig"),
+    Case("kernel-8051", "8051_c51_stc89c52_rtthread_8051_defconfig"),
 ]
 
 

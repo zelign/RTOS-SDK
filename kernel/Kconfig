@@ -5,19 +5,15 @@ choice
 
 config FREERTOS
 	bool "FreeRTOS"
-	depends on ARM32
 
 config UCOSII
 	bool "Micrium uC/OS-II"
-	depends on ARM32
 
 config UCOSIII
 	bool "Micrium uC/OS-III"
-	depends on ARM32
 
 config RT_THREAD
 	bool "RT-Thread Nano"
-	depends on ARM32
 
 config KERNEL_NONE
 	bool "Bare-metal (no kernel)"
@@ -55,11 +51,13 @@ config FREERTOS_PORT
 	string
 	default "ARM_CM3" if Cortex_M3
 	default "ARM_CM4F" if Cortex_M4
+	default "SDCC_8051" if MCS_51
 
 config FREERTOS_HEAP_SIZE
 	int "FreeRTOS heap size (bytes)"
+	default 2048 if MCS_51
 	default 16384
-	range 2048 262144
+	range 512 262144
 
 config FREERTOS_MAX_PRIORITIES
 	int "FreeRTOS maximum priorities"
@@ -108,7 +106,8 @@ config RTTHREAD_MAX_PRIORITIES
 
 config RTTHREAD_HEAP_SIZE
 	int "RT-Thread heap size (bytes)"
+	default 2048 if MCS_51
 	default 16384
-	range 2048 262144
+	range 512 262144
 
 endif # RT_THREAD
