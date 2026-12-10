@@ -24,3 +24,11 @@ artifact sizes and per-configuration logs are regenerated under
 `output/validation/`.  Runtime peripheral behaviour still requires hardware.
 The 8051 kernel images use relaxed code/XRAM limits and do not fit the stock
 4 KiB/8 KiB STC89C5x flash; see `docs/manual/src/08_tools_validation.md`.
+
+## Warning-free logs
+
+All 29 validation logs contain zero compiler/linker warnings.  FileX duplicate
+definitions, unused board configuration records, RT-Thread scheduler
+prototypes and the uC/OS-II OSSched/tcb issues were fixed.  A small number of
+third-party SDCC optimizer/port warnings are explicitly disabled by warning
+number in the 8051 product CMake file; no warning is globally suppressed.

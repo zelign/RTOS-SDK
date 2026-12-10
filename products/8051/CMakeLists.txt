@@ -48,6 +48,7 @@ if(CONFIG_FREERTOS)
 		${SDK_DIR}/kernel/FreeRTOS/portable/SDCC/Cygnal/serial_isr.c
 		${SDK_DIR}/kernel/FreeRTOS/portable/MemMang/heap_1.c
 	)
+	list(APPEND SDCC_FLAGS --disable-warning 110 --disable-warning 126 --disable-warning 127)
 	list(APPEND INCLUDE_DIRS
 		${SDK_DIR}/kernel/FreeRTOS/include
 		${SDK_DIR}/kernel/FreeRTOS/portable/SDCC/Cygnal
@@ -67,8 +68,8 @@ if(CONFIG_UCOSII)
 		${SDK_DIR}/kernel/ucos2/upstream/Source/os_time.c
 		${SDK_DIR}/kernel/ucos2/upstream/Source/os_tmr.c
 		${SDK_DIR}/kernel/ucos2/port/8051/os_cpu_c.c
-		${SDK_DIR}/kernel/ucos2/port/8051/os_cpu_a.c
 	)
+	list(APPEND SDCC_FLAGS --disable-warning 88)
 	list(APPEND INCLUDE_DIRS
 		${SDK_DIR}/kernel/ucos2/upstream/Source
 		${SDK_DIR}/kernel/ucos2/port/8051
@@ -94,8 +95,8 @@ if(CONFIG_UCOSIII)
 		${SDK_DIR}/kernel/ucos3/upstream/Source/os_tmr.c
 		${SDK_DIR}/kernel/ucos3/upstream/Source/os_var.c
 		${SDK_DIR}/kernel/ucos3/port/8051/os_cpu_c.c
-		${SDK_DIR}/kernel/ucos3/port/8051/os_cpu_a.c
 	)
+	list(APPEND SDCC_FLAGS --disable-warning 110 --disable-warning 126)
 	list(APPEND INCLUDE_DIRS
 		${SDK_DIR}/kernel/ucos3/upstream/Source
 		${SDK_DIR}/kernel/ucos3/port/8051
@@ -118,6 +119,7 @@ if(CONFIG_RT_THREAD)
 		${SDK_DIR}/kernel/rtthread/port/8051/board.c
 		${SDK_DIR}/kernel/rtthread/port/8051/context.c
 	)
+	list(APPEND SDCC_FLAGS --disable-warning 85 --disable-warning 110 --disable-warning 126 --disable-warning 127 --disable-warning 244)
 	list(APPEND INCLUDE_DIRS
 		${SDK_DIR}/kernel/rtthread/port/8051
 		${SDK_DIR}/kernel/rtthread/upstream/include

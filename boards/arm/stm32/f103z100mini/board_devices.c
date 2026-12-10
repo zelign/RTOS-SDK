@@ -19,33 +19,35 @@
 #include "usb_dc.h"
 #include "soc.h"
 
-static const struct led_config led0_cfg = { BOARD_LED0_PORT, BOARD_LED0_PIN, BOARD_LED_ACTIVE_LOW };
-static const struct led_config led1_cfg = { BOARD_LED1_PORT, BOARD_LED1_PIN, BOARD_LED_ACTIVE_LOW };
-static const struct key_config key0_cfg = { BOARD_KEY0_PORT, BOARD_KEY0_PIN, 1, 1 };
-static const struct key_config key1_cfg = { BOARD_KEY1_PORT, BOARD_KEY1_PIN, 1, 1 };
-static const struct key_config key_up_cfg = { BOARD_KEY_UP_PORT, BOARD_KEY_UP_PIN, 0, 0 };
-static const struct uart_config uart1_cfg = {
+#define BOARD_CFG_UNUSED __attribute__((unused))
+
+static const struct led_config led0_cfg BOARD_CFG_UNUSED = { BOARD_LED0_PORT, BOARD_LED0_PIN, BOARD_LED_ACTIVE_LOW };
+static const struct led_config led1_cfg BOARD_CFG_UNUSED = { BOARD_LED1_PORT, BOARD_LED1_PIN, BOARD_LED_ACTIVE_LOW };
+static const struct key_config key0_cfg BOARD_CFG_UNUSED = { BOARD_KEY0_PORT, BOARD_KEY0_PIN, 1, 1 };
+static const struct key_config key1_cfg BOARD_CFG_UNUSED = { BOARD_KEY1_PORT, BOARD_KEY1_PIN, 1, 1 };
+static const struct key_config key_up_cfg BOARD_CFG_UNUSED = { BOARD_KEY_UP_PORT, BOARD_KEY_UP_PIN, 0, 0 };
+static const struct uart_config uart1_cfg BOARD_CFG_UNUSED = {
 	BOARD_UART1, BOARD_UART1_TX_PORT, BOARD_UART1_TX_PIN, BOARD_UART1_TX_AF,
 	BOARD_UART1_RX_PORT, BOARD_UART1_RX_PIN, BOARD_UART1_RX_AF,
 	BOARD_PCLK2_HZ, 115200
 };
-static const struct spi_config spi2_cfg = {
+static const struct spi_config spi2_cfg BOARD_CFG_UNUSED = {
 	BOARD_SPI2, BOARD_SPI2_SCK_PORT, BOARD_SPI2_SCK_PIN, BOARD_SPI2_SCK_AF,
 	BOARD_SPI2_MISO_PORT, BOARD_SPI2_MISO_PIN, BOARD_SPI2_MISO_AF,
 	BOARD_SPI2_MOSI_PORT, BOARD_SPI2_MOSI_PIN, BOARD_SPI2_MOSI_AF, 2
 };
-static const struct flash_config flash_cfg = {
+static const struct flash_config flash_cfg BOARD_CFG_UNUSED = {
 	"spi2", BOARD_FLASH_CS_PORT, BOARD_FLASH_CS_PIN,
 	BOARD_FLASH_JEDEC, BOARD_FLASH_SIZE, BOARD_FLASH_SECTOR
 };
-static const struct i2c_config i2c_cfg = {
+static const struct i2c_config i2c_cfg BOARD_CFG_UNUSED = {
 	BOARD_EEPROM_SCL_PORT, BOARD_EEPROM_SCL_PIN,
 	BOARD_EEPROM_SDA_PORT, BOARD_EEPROM_SDA_PIN, 18
 };
-static const struct eeprom_config eeprom_cfg = {
+static const struct eeprom_config eeprom_cfg BOARD_CFG_UNUSED = {
 	"i2c1", BOARD_EEPROM_ADDR, BOARD_EEPROM_SIZE
 };
-static const struct sdio_config sdio_cfg = {
+static const struct sdio_config sdio_cfg BOARD_CFG_UNUSED = {
 	BOARD_SDIO,
 	BOARD_SDIO_D0_PORT, BOARD_SDIO_D0_PIN,
 	BOARD_SDIO_D1_PORT, BOARD_SDIO_D1_PIN,
@@ -54,12 +56,12 @@ static const struct sdio_config sdio_cfg = {
 	BOARD_SDIO_CK_PORT, BOARD_SDIO_CK_PIN,
 	BOARD_SDIO_CMD_PORT, BOARD_SDIO_CMD_PIN, BOARD_SDIO_AF
 };
-static const struct nrf24_config nrf_cfg = {
+static const struct nrf24_config nrf_cfg BOARD_CFG_UNUSED = {
 	"spi2", BOARD_NRF_CS_PORT, BOARD_NRF_CS_PIN,
 	BOARD_NRF_CE_PORT, BOARD_NRF_CE_PIN,
 	BOARD_NRF_IRQ_PORT, BOARD_NRF_IRQ_PIN
 };
-static const struct touch_config touch_cfg = {
+static const struct touch_config touch_cfg BOARD_CFG_UNUSED = {
 	BOARD_TOUCH_SCK_PORT, BOARD_TOUCH_SCK_PIN,
 	BOARD_TOUCH_MISO_PORT, BOARD_TOUCH_MISO_PIN,
 	BOARD_TOUCH_MOSI_PORT, BOARD_TOUCH_MOSI_PIN,
@@ -79,12 +81,12 @@ static void board_fsmc_pins_init(void)
 	soc_gpio_config(GPIOG, 12, SOC_GPIO_AF_PP, SOC_GPIO_NOPULL, 0);
 }
 
-static const struct lcd_config lcd_cfg = {
+static const struct lcd_config lcd_cfg BOARD_CFG_UNUSED = {
 	BOARD_LCD_CMD_ADDR, BOARD_LCD_DATA_ADDR, BOARD_LCD_BL_PORT,
 	BOARD_LCD_BL_PIN, BOARD_LCD_BCR, BOARD_LCD_BTR, board_fsmc_pins_init
 };
-static const struct rtc_config rtc_cfg = { RTC };
-static const struct usb_dc_config usb_cfg = { BOARD_USB };
+static const struct rtc_config rtc_cfg BOARD_CFG_UNUSED = { RTC };
+static const struct usb_dc_config usb_cfg BOARD_CFG_UNUSED = { BOARD_USB };
 
 #if defined(CONFIG_LED)
 DEVICE_DEFINE(led0, BOARD_LED0_DEV_NAME, led_device_init, &led0_cfg, NULL, &led_api, DEVICE_INIT_POST_KERNEL);

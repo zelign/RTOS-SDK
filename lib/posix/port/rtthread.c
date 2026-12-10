@@ -6,6 +6,9 @@
 #include "posix.h"
 #include <rtthread.h>
 
+void rt_hw_board_init(void);
+void rt_hw_systick_init(void);
+
 #define POSIX_THREAD_PRIO_BASE 11
 #define POSIX_STACK_SIZE CONFIG_POSIX_THREAD_STACK_SIZE
 

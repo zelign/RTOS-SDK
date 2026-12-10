@@ -72,3 +72,11 @@ larger 8051 variant or a reduced kernel port.
 The F103 linker fills the remaining SRAM with the SDK heap; `--print-memory-usage`
 therefore reports RAM as 100% by design. Flash usage is the meaningful
 per-configuration figure.
+
+## 8.6 Warning-free validation
+
+All 29 validation logs contain zero compiler/linker warnings.  FileX duplicate
+definitions, unused board configuration records, RT-Thread scheduler
+prototypes and uC/OS-II port issues were fixed.  A few known third-party SDCC
+optimizer/port warnings are disabled by specific warning number in
+`products/8051/CMakeLists.txt`; no global warning suppression is used.

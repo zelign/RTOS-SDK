@@ -42,9 +42,6 @@ elseif(CONFIG_FS_FILEX)
 		${FS_DIR}/fs_block.c
 		${FS_DIR}/fs_filex.c
 	)
-	target_compile_definitions(${CUR_LIB} PRIVATE
-		FX_STANDALONE_ENABLE=1
-		FX_INCLUDE_USER_DEFINE_FILE=1)
 	target_include_directories(${CUR_LIB} PUBLIC ${INC_DIRS}
 		${FS_DIR}/FileX/common/inc
 		${FS_DIR}/FileX/ports

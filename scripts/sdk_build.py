@@ -209,18 +209,28 @@ def main() -> int:
         "AUTO_CONFIG": str(config_out),
     })
 
-    cmake_cmd = [
-        "cmake", "-G", "Ninja",
-        f"-DPRODUCT={ident['product']}",
-        f"-DARCH={ident['arch']}",
-        f"-DBOARD={'stm32' if ident['arch'] == 'arm' else 'c51'}",
-        f"-DCHIP={ident['board']}",
-        f"-DCOMPILER={ident['compiler']}",
-        f"-DAUTO_CONFIG={config_out}",
-        f"-DSDK_DIR={SDK_DIR}",
-        "-S", str(product_dir),
-        "-B", str(build_dir),
-    ]
+    if ident["arch"] == "8051":
+        cmake_cmd = [
+            "cmake", "-G", "Ninja",
+            f"-DCHIP={ident['board']}",
+            f"-DAUTO_CONFIG={config_out}",
+            f"-DSDK_DIR={SDK_DIR}",
+            "-S", str(product_dir),
+            "-B", str(build_dir),
+        ]
+    else:
+        cmake_cmd = [
+            "cmake", "-G", "Ninja",
+            f"-DPRODUCT={ident['product']}",
+            f"-DARCH={ident['arch']}",
+            f"-DBOARD=stm32",
+            f"-DCHIP={ident['board']}",
+            f"-DCOMPILER={ident['compiler']}",
+            f"-DAUTO_CONFIG={config_out}",
+            f"-DSDK_DIR={SDK_DIR}",
+            "-S", str(product_dir),
+            "-B", str(build_dir),
+        ]
     if args.verbose:
         cmake_cmd.append("-DCMAKE_VERBOSE_MAKEFILE=ON")
     run(cmake_cmd, env=env)

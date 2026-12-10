@@ -23,7 +23,7 @@ typedef signed short INT16S;
 typedef unsigned long INT32U;
 typedef signed long INT32S;
 typedef float FP32;
-typedef double FP64;
+typedef float FP64;
 
 typedef unsigned char OS_STK;
 typedef unsigned char OS_CPU_SR;

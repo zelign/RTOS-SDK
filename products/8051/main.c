@@ -76,6 +76,7 @@ int main(void)
 }
 #elif defined(CONFIG_RT_THREAD)
 #include <rtthread.h>
+void rt_hw_board_init(void);
 static void app_thread(void *arg)
 {
 	(void)arg;

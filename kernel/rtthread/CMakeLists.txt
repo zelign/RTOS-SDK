@@ -32,6 +32,7 @@ set(SOURCE_FILES
 )
 
 target_sources(${CUR_LIB} PRIVATE ${SOURCE_FILES})
+target_compile_definitions(${CUR_LIB} PRIVATE __RTTHREAD__ __RT_KERNEL_SOURCE__)
 target_include_directories(${CUR_LIB} PUBLIC
 	${RT_DIR}/include
 	${RT_DIR}/src
@@ -48,3 +49,11 @@ target_link_libraries(${CUR_LIB}
 
 add_link_libs("${CUR_LIB}")
 add_link_objs("${SOURCE_FILES}")
+
+# The upstream Cortex-M3 port declares a context variable that is only used
+# when the optional finsh shell is enabled.
+if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+	set_source_files_properties(
+		${RT_DIR}/libcpu/arm/cortex-m3/cpuport.c
+		PROPERTIES COMPILE_OPTIONS "-Wno-unused-variable")
+endif()

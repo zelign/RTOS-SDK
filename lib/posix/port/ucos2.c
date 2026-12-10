@@ -362,13 +362,10 @@ void rtos_kernel_init(void)
 
 void rtos_kernel_run(int (*entry)(void))
 {
-	static OS_TCB tcb;
 	static OS_STK stack[POSIX_STACK_WORDS];
-	INT8U err;
 
 	OSTaskCreate(posix_main_task, (void *)entry, &stack[POSIX_STACK_WORDS - 1],
 		     POSIX_TASK_PRIO_BASE - 1u);
-	(void)err;
 	OSStart();
 	for (;;)
 		;
@@ -402,7 +399,7 @@ int sem_getvalue(sem_t *sem, int *sval)
 
 int sched_yield(void)
 {
-	OSSched();
+	OS_Sched();
 	return 0;
 }
 
