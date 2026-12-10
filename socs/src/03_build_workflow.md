@@ -1,0 +1,147 @@
+# 3. Build and Configuration Workflow
+
+## 3.1 Prerequisites
+
+* ARM GNU toolchain (`arm-none-eabi-gcc`) for STM32 targets.
+* SDCC and `packihx` for 8051 targets.
+* Python 3, `python3-venv`, and PyYAML on the host.
+* `dosfstools` and `mtools` for `tools/mkimg`.
+* `libusb-1.0-0-dev` and GTK 3 development files for `tools/stlink`.
+
+The Python tools are installed in an isolated venv below `/opt`:
+
+```sh
+./scripts/setup_west_venv.py
+source /opt/rtos-sdk-venv/bin/activate
+```
+
+The installer reads `cmake/tools.yml`:
+
+```yaml
+tools:
+  - name: west
+    spec: "west==1.5.0"
+    required: true
+  - name: cmake
+    spec: "cmake==3.28.3"
+    required: true
+```
+
+Add or remove entries in this file to extend the environment. The installer
+does not modify the system Python or `~/.local`.
+
+## 3.2 Command interface
+
+The top-level Makefile has been removed. All workflows are west subcommands:
+
+| Command | Action |
+| --- | --- |
+| `west setup` | Create or refresh `/opt/rtos-sdk-venv` |
+| `west config` | Open the menuconfig UI and save `.west/sdk.config` |
+| `west build` | Build the saved configuration |
+| `west validate` | Build the complete validation matrix |
+| `west flash` | Flash the saved ARM build with st-flash |
+| `west stlink` | Build the stlink host tools |
+| `west clean` | Remove `output/` and the saved configuration |
+| `west <other>` | Forward to the upstream west installation |
+
+`west config` and `west build` intentionally accept **no options**. The menu is
+the configuration interface; the saved configuration is the build interface.
+
+## 3.3 Configuration UI
+
+`west config` loads `Kconfig`, optionally preloads `.west/sdk.config`, and
+launches the kconfiglib `menuconfig` screen. The menu covers:
+
+* Architecture and compiler
+* Board and SoC
+* Driver features
+* RTOS kernel
+* POSIX, USB, file systems, settings, libc
+
+After exit, the configuration is written to `.west/sdk.config` and build
+metadata is stored in `.west/config`:
+
+```ini
+[manifest]
+path = .
+file = west.yml
+
+[build]
+config = /path/to/.west/sdk.config
+arch = arm
+board = f103z100mini
+kernel = freertos
+soc = stm32f1
+product = z100mini
+```
+
+## 3.4 Defconfig files
+
+Predefined configurations remain available for validation and automation in
+`boards/configs/*_defconfig`. They are consumed by the internal builder:
+
+```sh
+python3 scripts/sdk_build.py --defconfig arm_stm32_f103z100mini_drivers_z100mini_defconfig
+```
+
+The defconfig name layout is:
+
+```
+<arch>_<board>_<chip>_<product>_defconfig
+```
+
+Examples:
+
+* `arm_stm32_f103z100mini_drivers_z100mini_defconfig`
+* `arm_stm32_f407t100_drivers_z100mini_defconfig`
+* `8051_c51_stc89c52_8051_defconfig`
+
+## 3.5 Build output
+
+The output directory is derived from the selected configuration:
+
+```
+output/{arch}-{board}-{kernel}-{soc}/
+```
+
+Examples:
+
+* `output/arm-f103z100mini-freertos-stm32f1/`
+* `output/arm-f407t100-freertos-stm32f4/`
+* `output/8051-stc89c52-none-stc89c52/`
+
+Each directory contains `config/.config`, `config/autoconfig.h`,
+`config/autoconfig.cmake`, object files, a map file, and the firmware images.
+ARM products emit `.elf`, `.hex`, and `.bin`; the 8051 product emits `.ihx` and
+`.hex`.
+
+## 3.6 Kconfig to C and CMake
+
+`scripts/sdk_build.py` performs the following steps:
+
+1. merge `products/<product>/prj.cfg` and the selected defconfig;
+2. run `scripts/kconfig.py` to produce `.config`;
+3. run `scripts/gen_autoconfig.py` to regenerate `autoconfig.h` and
+   `autoconfig.cmake`;
+4. read `CONFIG_ARCH_ID`, `CONFIG_BOARD`, `CONFIG_KERNEL_ID`, `CONFIG_SOC`, and
+   `CONFIG_PRODUCT` to compute the output directory;
+5. configure CMake/Ninja and build.
+
+C code consumes `autoconfig.h`; CMake consumes `autoconfig.cmake` through
+`add_subdirectory()` and `target_sources()` gating.
+
+![West flow](figures/west_flow.png)
+
+**Figure 4.** Configuration, build, validation and flashing flow.
+
+## 3.7 Validation
+
+```sh
+west validate
+cat output/validation/summary.md
+```
+
+The matrix uses a separate build directory per case so that configurations with
+the same `{arch, board, kernel, soc}` tuple do not overwrite one another during
+validation. Normal `west build` uses the exact requested output path.

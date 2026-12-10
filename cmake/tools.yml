@@ -1,0 +1,17 @@
+# Tools installed into the isolated /opt venv.
+# Add or remove entries here; scripts/setup_west_venv.py consumes this file.
+tools:
+  - name: west
+    spec: "west==1.5.0"
+    required: true
+  - name: cmake
+    spec: "cmake==3.28.3"
+    required: true
+  - name: ninja
+    spec: "ninja==1.11.1.1"
+    required: true
+  - name: kconfiglib
+    spec: "kconfiglib==14.1.0"
+    required: true
+  # west pulls PyYAML, pykwalify, docopt and ruamel.yaml as dependencies.
+  # Optional additions can be appended here without changing the installer.

@@ -2,9 +2,9 @@
  * Copyright (c) 2023-2024 Simon. All rights reserved.
  * SPDX-License-Identifier: MIT
  *
- * Driver API tables used with the device model.  Each driver exposes one of
- * these structs through struct device.api; callers use device_get_binding()
- * followed by a cast to the matching type.
+ * Driver API tables used with the device model.  Every callback receives the
+ * device instance so the same driver implementation can serve multiple
+ * instances and multiple boards.
  */
 
 #ifndef __DRIVER_API_H__
@@ -13,75 +13,100 @@
 #include <stddef.h>
 #include <stdint.h>
 
+struct device;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 struct gpio_api {
-	int (*configure)(const void *port, uint8_t pin, uint8_t mode,
-			 uint8_t cnf);
-	void (*set)(const void *port, uint8_t pin, int value);
-	int (*get)(const void *port, uint8_t pin);
+	int (*configure)(const struct device *dev, const void *port, uint8_t pin,
+			 int mode, int pull, uint8_t af);
+	void (*set)(const struct device *dev, const void *port, uint8_t pin,
+		    int value);
+	int (*get)(const struct device *dev, const void *port, uint8_t pin);
 };
 
 struct uart_api {
-	int (*init)(uint32_t baud);
-	void (*putc)(char c);
-	int (*getc)(void);
+	int (*init)(const struct device *dev, uint32_t baud);
+	void (*putc)(const struct device *dev, char c);
+	int (*getc)(const struct device *dev);
 };
 
 struct spi_api {
-	int (*init)(uint32_t prescaler);
-	uint8_t (*transfer)(uint8_t tx);
+	int (*init)(const struct device *dev, uint32_t prescaler);
+	uint8_t (*transfer)(const struct device *dev, uint8_t tx);
 };
 
 struct i2c_api {
-	int (*write)(uint8_t addr, const uint8_t *buf, size_t len);
-	int (*read)(uint8_t addr, uint8_t *buf, size_t len);
+	int (*write)(const struct device *dev, uint8_t addr, const uint8_t *buf,
+		     size_t len);
+	int (*read)(const struct device *dev, uint8_t addr, uint8_t *buf,
+		    size_t len);
 };
 
 struct flash_api {
-	int (*init)(void);
-	uint32_t (*jedec_id)(void);
-	int (*read)(uint32_t addr, void *buf, size_t len);
-	int (*write)(uint32_t addr, const void *buf, size_t len);
-	int (*erase_sector)(uint32_t addr);
+	int (*init)(const struct device *dev);
+	uint32_t (*jedec_id)(const struct device *dev);
+	int (*read)(const struct device *dev, uint32_t addr, void *buf,
+		    size_t len);
+	int (*write)(const struct device *dev, uint32_t addr, const void *buf,
+		     size_t len);
+	int (*erase_sector)(const struct device *dev, uint32_t addr);
 };
 
 struct block_api {
 	uint32_t block_size;
 	uint32_t block_count;
-	int (*read)(uint32_t block, void *buf, uint32_t count);
-	int (*write)(uint32_t block, const void *buf, uint32_t count);
-	int (*erase)(uint32_t block, uint32_t count);
+	int (*read)(const struct device *dev, uint32_t block, void *buf,
+		    uint32_t count);
+	int (*write)(const struct device *dev, uint32_t block,
+		     const void *buf, uint32_t count);
+	int (*erase)(const struct device *dev, uint32_t block,
+		     uint32_t count);
 };
 
 struct led_api {
-	int (*set)(int on);
-	int (*get)(void);
+	int (*set)(const struct device *dev, int on);
+	int (*get)(const struct device *dev);
 };
 
 struct key_api {
-	int (*pressed)(void);
+	int (*pressed)(const struct device *dev);
 };
 
 struct nrf24_api {
-	int (*init)(void);
-	int (*write_reg)(uint8_t reg, const uint8_t *data, size_t len);
-	int (*read_reg)(uint8_t reg, uint8_t *data, size_t len);
-	int (*send)(const void *data, size_t len);
-	int (*recv)(void *data, size_t len);
+	int (*init)(const struct device *dev);
+	int (*write_reg)(const struct device *dev, uint8_t reg,
+			 const uint8_t *data, size_t len);
+	int (*read_reg)(const struct device *dev, uint8_t reg, uint8_t *data,
+			size_t len);
+	int (*send)(const struct device *dev, const void *data, size_t len);
+	int (*recv)(const struct device *dev, void *data, size_t len);
 };
 
 struct display_api {
-	int (*init)(void);
-	void (*fill)(uint16_t color);
-	void (*draw_pixel)(uint16_t x, uint16_t y, uint16_t color);
+	int (*init)(const struct device *dev);
+	void (*fill)(const struct device *dev, uint16_t color);
+	void (*draw_pixel)(const struct device *dev, uint16_t x, uint16_t y,
+			   uint16_t color);
 };
 
 struct touch_api {
-	int (*init)(void);
-	int (*read)(uint16_t *x, uint16_t *y, uint16_t *pressure);
+	int (*init)(const struct device *dev);
+	int (*read)(const struct device *dev, uint16_t *x, uint16_t *y,
+		    uint16_t *pressure);
+};
+
+struct rtc_api {
+	int (*init)(const struct device *dev);
+	uint32_t (*get)(const struct device *dev);
+	void (*set)(const struct device *dev, uint32_t value);
+};
+
+struct usb_dc_api {
+	int (*init)(const struct device *dev);
+	void (*deinit)(const struct device *dev);
 };
 
 #ifdef __cplusplus

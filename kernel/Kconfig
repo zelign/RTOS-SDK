@@ -1,23 +1,36 @@
 choice
 	prompt "RTOS kernel"
+	default KERNEL_NONE if MCS_51
 	default FREERTOS
 
 config FREERTOS
 	bool "FreeRTOS"
+	depends on ARM32
 
 config UCOSII
 	bool "Micrium uC/OS-II"
+	depends on ARM32
 
 config UCOSIII
 	bool "Micrium uC/OS-III"
+	depends on ARM32
 
 config RT_THREAD
 	bool "RT-Thread Nano"
+	depends on ARM32
 
 config KERNEL_NONE
 	bool "Bare-metal (no kernel)"
 
 endchoice
+
+config KERNEL_ID
+	string
+	default "freertos" if FREERTOS
+	default "ucos2" if UCOSII
+	default "ucos3" if UCOSIII
+	default "rtthread" if RT_THREAD
+	default "none" if KERNEL_NONE
 
 config KERNEL
 	string

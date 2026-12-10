@@ -38,24 +38,28 @@ if Cortex_M4
 
 choice
 	prompt "STM32 Cortex-M4 boards"
-	default F407_ZGT6
+	default F407_T100
+
+config F407_T100
+	bool "普中 F407 定通 T100 (STM32F407ZGT6)"
 
 config F407_ZGT6
-	bool "STM32F407ZGT6"
+	bool "STM32F407ZGT6 (legacy)"
 
 config F407_ZET6
-	bool "STM32F407ZET6"
+	bool "STM32F407ZET6 (legacy)"
 
 endchoice
 
 config BOARD_VERSION
 	string
+	default "f407t100" if F407_T100
 	default "f407zgt6" if F407_ZGT6
 	default "f407zet6" if F407_ZET6
 
 config SOC_STM32F4
 	bool
-	default y if F407_ZGT6 || F407_ZET6
+	default y if F407_T100 || F407_ZGT6 || F407_ZET6
 
 endif # Cortex_M4
 
@@ -63,19 +67,25 @@ config BOARD_NAME
 	string
 	default "stm32"
 
+config SOC
+	string
+	default "stm32f1" if F103_Z100MINI
+	default "stm32f4" if F407_T100 || F407_ZGT6 || F407_ZET6
+
 config BOARD
 	string
 	default "f103z100mini" if F103_Z100MINI
+	default "f407t100" if F407_T100
 	default "f407zgt6" if F407_ZGT6
 	default "f407zet6" if F407_ZET6
 
 config BOARD_HAS_USB_FS
 	bool
-	default y if F103_Z100MINI || F407_ZGT6 || F407_ZET6
+	default y if F103_Z100MINI || F407_T100 || F407_ZGT6 || F407_ZET6
 
 config BOARD_HAS_SDIO
 	bool
-	default y if F103_Z100MINI
+	default y if F103_Z100MINI || F407_T100
 
 endif # STM32
 
@@ -123,6 +133,18 @@ endchoice
 config BOARD_NAME
 	string
 	default "stc"
+
+config BOARD
+	string
+	default "stc89c52"
+
+config SOC
+	string
+	default "stc89c52"
+
+config SOC_STC89C52
+	bool
+	default y if STC_89C52 || STC_89C52RC
 
 config BOARD_VERSION
 	string

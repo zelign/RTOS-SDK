@@ -1,0 +1,20 @@
+/*
+ * F407 T100 board init.
+ * SPDX-License-Identifier: MIT
+ */
+#include "board_init.h"
+#include "initcall.h"
+#include "soc.h"
+
+uint32_t SystemCoreClock = BOARD_SYSCLK_HZ;
+
+static void board_clock_init(void)
+{
+	soc_clock_init();
+}
+
+BOOT_INIT_1(board_clock_init);
+
+void board_init(void)
+{
+}

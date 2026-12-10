@@ -1,0 +1,22 @@
+STC89C52 (8051) board
+=====================
+
+Board data:
+  MCU          : STC89C52 / 8052-compatible, 11.0592 MHz crystal
+  LED          : P2.0, active low
+  Key          : P3.2
+  UART         : P3.1 TX, P3.0 RX
+
+Build:
+  make 8051_c51_stc89c52_8051_defconfig
+  # or, with the activated venv:
+  west config        # select MCS_51 / STC89C52 / KERNEL_NONE
+  west build
+
+Output:
+  output/8051-stc89c52-none-stc89c52/firmware.hex
+  output/8051-stc89c52-none-stc89c52/firmware.ihx
+
+Toolchain: SDCC (sdcc -mmcs51 --model-small), packihx.
+The generic board pin macros live in board_cfg.h; copy this directory for a
+different STC89C52 carrier and adjust those macros only.

@@ -50,7 +50,8 @@ CASES = [
     Case("filesystem", "arm_stm32_f103z100mini_filex_z100mini_defconfig"),
     Case("settings", "arm_stm32_f103z100mini_settings_z100mini_defconfig"),
     Case("libc", "arm_stm32_f103z100mini_nanoprintf_z100mini_defconfig"),
-    Case("legacy", "arm_stm32_f407zgt6_demo_defconfig"),
+    Case("driver", "arm_stm32_f407t100_drivers_z100mini_defconfig"),
+    Case("board", "8051_c51_stc89c52_8051_defconfig"),
 ]
 
 
@@ -77,8 +78,9 @@ def parse_memory(log: str) -> tuple[str, str]:
 def run_case(case: Case, clean: bool) -> dict[str, str]:
     name = case.config.removesuffix("_defconfig")
     log_path = OUTPUT / f"{name}.log"
+    build_dir = OUTPUT / "builds" / name
     cmd = [sys.executable, str(SDK_DIR / "scripts" / "sdk_build.py"),
-           "--defconfig", case.config]
+           "--defconfig", case.config, "--build-dir", str(build_dir)]
     if clean:
         cmd.append("--clean")
     started = dt.datetime.now()
@@ -88,10 +90,9 @@ def run_case(case: Case, clean: bool) -> dict[str, str]:
     log_path.write_text(proc.stdout, encoding="utf-8")
     flash, ram = parse_memory(proc.stdout)
     artifact = ""
-    for suffix in (".elf", ".hex", ".bin"):
-        p = OUTPUT.parent / name / f"z100mini{suffix}"
-        if not p.exists():
-            p = OUTPUT.parent / name / f"demo{suffix}"
+    for fname in ("z100mini.hex", "demo.hex", "firmware.hex",
+                  "z100mini.elf", "firmware.ihx"):
+        p = build_dir / fname
         if p.exists():
             artifact = f"{p.name} ({p.stat().st_size} B)"
             break
@@ -108,13 +109,18 @@ def run_case(case: Case, clean: bool) -> dict[str, str]:
 
 
 def west_check() -> str:
-    cmd = [sys.executable, str(SDK_DIR / "scripts" / "west_config.py"),
-           "--list"]
-    proc = subprocess.run(cmd, cwd=SDK_DIR, text=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    (OUTPUT / "west-config-list.log").write_text(proc.stdout,
-                                                 encoding="utf-8")
-    return "PASS" if proc.returncode == 0 else "FAIL"
+    """Verify the menuconfig UI dependencies and the west wrapper."""
+    probe = (
+        "import kconfiglib, menuconfig; "
+        "k = kconfiglib.Kconfig('Kconfig'); "
+        "assert k.syms['BOARD'] and k.syms['ARCH_ID']"
+    )
+    proc = subprocess.run([sys.executable, "-c", probe], cwd=SDK_DIR,
+                          text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT)
+    wrapper = (SDK_DIR / "scripts" / "west").exists()
+    (OUTPUT / "west-check.log").write_text(proc.stdout, encoding="utf-8")
+    return "PASS" if proc.returncode == 0 and wrapper else "FAIL"
 
 
 def main() -> int:
@@ -144,13 +150,14 @@ def main() -> int:
         "",
         f"- Date: {dt.datetime.now().isoformat(timespec='seconds')}",
         f"- Host: `{os.uname().sysname} {os.uname().release}`",
-        f"- Compiler: `{tool_version(['arm-none-eabi-gcc', '--version'])}`",
+        f"- ARM compiler: `{tool_version(['arm-none-eabi-gcc', '--version'])}`",
+        f"- SDCC: `{tool_version(['sdcc', '--version'])}`",
         f"- CMake: `{tool_version(['cmake', '--version'])}`",
         f"- Ninja: `{tool_version(['ninja', '--version'])}`",
-        f"- west config listing: **{west}**",
+        f"- west/menuconfig probe: **{west}**",
         "",
-        "Validation is build/link validation only. No Z100 Mini board and no",
-        "compatible STM32F103 QEMU machine were available in this environment.",
+        "Validation is build/link validation only. No Z100 Mini, F407 T100 or",
+        "STC89C52 board and no compatible QEMU target were available.",
         "",
         "| Group | Configuration | Result | Flash | RAM | Artifact | Log |",
         "| --- | --- | --- | --- | --- | --- | --- |",
@@ -164,10 +171,10 @@ def main() -> int:
         "## Build commands",
         "",
         "```sh",
-        "make fetch",
-        "make <name>_defconfig",
-        "west config --config <name>_defconfig",
-        "make validate",
+        "source /opt/rtos-sdk-venv/bin/activate",
+        "west config        # menuconfig UI",
+        "west build",
+        "west validate",
         "```",
     ]
     summary = OUTPUT / "summary.md"

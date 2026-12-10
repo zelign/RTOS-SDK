@@ -7,10 +7,16 @@
 #include "usbd_core.h"
 #include "usbd_cdc_acm.h"
 #include "usb_cdc.h"
-#include <stm32f1xx.h>
+#include "device.h"
+#include "soc.h"
+#include "driver_api.h"
+#include "usb_dc.h"
 
-void usb_dc_f1_low_level_init(void);
-void usb_dc_f1_low_level_deinit(void);
+static const struct usb_dc_api *usb_dc(void)
+{
+	const struct device *dev = device_get_binding("usb-dc");
+	return dev ? (const struct usb_dc_api *)dev->api : NULL;
+}
 
 #define CDC_IN_EP 0x81
 #define CDC_OUT_EP 0x02
@@ -19,6 +25,12 @@ void usb_dc_f1_low_level_deinit(void);
 #define USBD_VID CONFIG_USB_VID
 #define USBD_PID CONFIG_USB_PID
 #define USBD_MAX_POWER 100
+
+#if defined(STM32F103xE)
+#define USB_DC_BASE ((uintptr_t)USB)
+#else
+#define USB_DC_BASE ((uintptr_t)USB_OTG_FS)
+#endif
 
 #define USB_CONFIG_SIZE (9 + CDC_ACM_DESCRIPTOR_LEN)
 
@@ -103,13 +115,21 @@ static struct usbd_interface intf1;
 void usb_dc_low_level_init(uint8_t busid)
 {
 	(void)busid;
-	usb_dc_f1_low_level_init();
+	const struct usb_dc_api *api = usb_dc();
+	if (api && api->init) {
+		const struct device *dev = device_get_binding("usb-dc");
+		api->init(dev);
+	}
 }
 
 void usb_dc_low_level_deinit(uint8_t busid)
 {
 	(void)busid;
-	usb_dc_f1_low_level_deinit();
+	const struct usb_dc_api *api = usb_dc();
+	if (api && api->deinit) {
+		const struct device *dev = device_get_binding("usb-dc");
+		api->deinit(dev);
+	}
 }
 
 void USB_LP_CAN1_RX0_IRQHandler(void)
@@ -124,11 +144,15 @@ void USB_HP_CAN1_TX_IRQHandler(void)
 
 int usb_device_init(void)
 {
-	usb_dc_f1_low_level_init();
+	const struct usb_dc_api *api = usb_dc();
+	if (api && api->init) {
+		const struct device *dev = device_get_binding("usb-dc");
+		api->init(dev);
+	}
 	usbd_desc_register(0, &cdc_descriptor);
 	usbd_add_interface(0, usbd_cdc_acm_init_intf(0, &intf0));
 	usbd_add_interface(0, usbd_cdc_acm_init_intf(0, &intf1));
 	usbd_add_endpoint(0, &cdc_out_ep);
 	usbd_add_endpoint(0, &cdc_in_ep);
-	return usbd_initialize(0, USB_BASE, usbd_event_handler);
+	return usbd_initialize(0, USB_DC_BASE, usbd_event_handler);
 }

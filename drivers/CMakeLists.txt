@@ -26,7 +26,7 @@ if(CONFIG_I2C)
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/i2c)
 endif()
 if(CONFIG_FLASH)
-	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/flash)
+	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/nor_flash)
 endif()
 if(CONFIG_SDIO)
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/sdio)
@@ -49,6 +49,7 @@ endif()
 
 target_link_libraries(${CUR_LIB}
 	PUBLIC arch__${ARCH}
+	PUBLIC ${SDK_SOC_LIB}
 	PUBLIC boards__${BOARD}__${CHIP}
 )
 if(SDK_KERNEL_LIB)

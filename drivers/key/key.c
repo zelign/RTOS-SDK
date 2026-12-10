@@ -1,47 +1,26 @@
 /*
- * Copyright (c) 2023-2024 Simon. All rights reserved.
- *
+ * Portable key driver.  Board files provide key_config instances.
  * SPDX-License-Identifier: MIT
  */
-
 #include "key.h"
-#include "system.h"
-#include "initcall.h"
-#include "exti.h"
+#include "soc.h"
 
-void key_init(unsigned int key)
+int key_device_init(const struct device *dev)
 {
-#ifdef STM32_F407_PZ_CORE_BOARD
-	switch (key) {
-	case KEY_UP_PIN_UP: {
-		gpio_init(KEY_PORT_UP, key, INPUT, -1, -1, DOWN_PULL, -1);
-		return;
-	}
-	case KEY_DOWN_PIN_0:
-	case KEY_DOWN_PIN_1: {
-		gpio_init(KEY_PORT_DOWN, key, INPUT, -1, -1, UP_PULL, -1);
-		return;
-	}
-	default:
-		return;
-	}
-#endif
+	const struct key_config *cfg = dev->config;
+	soc_gpio_clock_enable(cfg->port);
+	soc_gpio_config(cfg->port, cfg->pin, SOC_GPIO_INPUT,
+			cfg->pull_up ? SOC_GPIO_PULLUP : SOC_GPIO_PULLDOWN, 0);
+	return 0;
 }
 
-unsigned char read_key(unsigned int key)
+static int key_pressed(const struct device *dev)
 {
-#ifdef STM32_F407_PZ_CORE_BOARD
-	switch (key) {
-	case KEY_UP_PIN_UP: {
-		return (((GPIO_A_IDR >> key) & 0x1) ? 1 : 0);
-	}
-	case KEY_DOWN_PIN_0:
-	case KEY_DOWN_PIN_1: {
-		return (((GPIO_E_IDR >> key) & 0x1) ? 1 : 0);
-	}
-
-	default:
-		return 0;
-	}
-#endif
+	const struct key_config *cfg = dev->config;
+	int level = soc_gpio_get(cfg->port, cfg->pin);
+	return cfg->active_low ? !level : level;
 }
+
+const struct key_api key_api = {
+	.pressed = key_pressed,
+};

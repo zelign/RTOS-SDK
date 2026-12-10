@@ -2,7 +2,7 @@ set(CUR_LIB lib__cherryusb)
 add_library(${CUR_LIB} STATIC)
 set_target_properties(${CUR_LIB} PROPERTIES CUR_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
-set(CHERRY_DIR ${SDK_DIR}/third_party/cherryusb)
+set(CHERRY_DIR ${SDK_DIR}/lib/usb/cherryusb/upstream)
 set(SOURCE_FILES
 	${CHERRY_DIR}/core/usbd_core.c
 	${CHERRY_DIR}/class/cdc/usbd_cdc_acm.c

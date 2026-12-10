@@ -1,35 +1,30 @@
 /*
- * Copyright (c) 2023-2024 Simon. All rights reserved.
+ * 普中 F103 Z100 Mini (STM32F103ZET6) board register/pin data.
+ * Pins are taken from the board schematic PDF in PC_DATA.
  * SPDX-License-Identifier: MIT
- *
- * 普中 F103 Z100 Mini (STM32F103ZET6) board definitions.
- * Pin mapping is taken from:
- *   ~/PC_DATA/普中F103-准端-Z100Mini开发板资料/2--开发板原理图/
- *   普中F103-准端-Z100Mini开发板原理图.pdf
  */
-
 #ifndef __BOARD_CFG_H__
 #define __BOARD_CFG_H__
 
-#include "stm32f1xx.h"
+#include "soc.h"
 #include <stdint.h>
 
 #define STM32_F103ZET6 1
 #define BOARD_NAME_STR "f103z100mini"
+#define BOARD_VERSION_STR "f103z100mini"
+#define BOARD_SOC_STR "stm32f1"
 
 #define BOARD_SYSCLK_HZ 72000000U
 #define BOARD_HCLK_HZ 72000000U
 #define BOARD_PCLK1_HZ 36000000U
 #define BOARD_PCLK2_HZ 72000000U
 
-/* LEDs: schematic DS0/DS1, active low */
 #define BOARD_LED0_PORT GPIOB
 #define BOARD_LED0_PIN 5U
 #define BOARD_LED1_PORT GPIOE
 #define BOARD_LED1_PIN 5U
 #define BOARD_LED_ACTIVE_LOW 1
 
-/* Keys: KEY0 PE4, KEY1 PE3, WK_UP PA0 */
 #define BOARD_KEY0_PORT GPIOE
 #define BOARD_KEY0_PIN 4U
 #define BOARD_KEY1_PORT GPIOE
@@ -38,34 +33,31 @@
 #define BOARD_KEY_UP_PIN 0U
 #define BOARD_KEY_ACTIVE_LOW 1
 
-/* USART1: CH340C USB-UART bridge, PA9 TX / PA10 RX */
-#define BOARD_USART1_TX_PORT GPIOA
-#define BOARD_USART1_TX_PIN 9U
-#define BOARD_USART1_RX_PORT GPIOA
-#define BOARD_USART1_RX_PIN 10U
+#define BOARD_UART1 USART1
+#define BOARD_UART1_TX_PORT GPIOA
+#define BOARD_UART1_TX_PIN 9U
+#define BOARD_UART1_RX_PORT GPIOA
+#define BOARD_UART1_RX_PIN 10U
+#define BOARD_UART1_TX_AF 0U
+#define BOARD_UART1_RX_AF 0U
 
-/* SPI2 shared bus: W25Q64 and nRF24L01 */
+#define BOARD_SPI2 SPI2
 #define BOARD_SPI2_SCK_PORT GPIOB
 #define BOARD_SPI2_SCK_PIN 13U
 #define BOARD_SPI2_MISO_PORT GPIOB
 #define BOARD_SPI2_MISO_PIN 14U
 #define BOARD_SPI2_MOSI_PORT GPIOB
 #define BOARD_SPI2_MOSI_PIN 15U
+#define BOARD_SPI2_SCK_AF 0U
+#define BOARD_SPI2_MISO_AF 0U
+#define BOARD_SPI2_MOSI_AF 0U
 
-/* W25Q64 SPI NOR flash */
 #define BOARD_FLASH_CS_PORT GPIOB
 #define BOARD_FLASH_CS_PIN 12U
+#define BOARD_FLASH_JEDEC 0xEF4017U
 #define BOARD_FLASH_SIZE (8U * 1024U * 1024U)
+#define BOARD_FLASH_SECTOR 4096U
 
-/* nRF24L01 */
-#define BOARD_NRF_CS_PORT GPIOG
-#define BOARD_NRF_CS_PIN 7U
-#define BOARD_NRF_CE_PORT GPIOG
-#define BOARD_NRF_CE_PIN 8U
-#define BOARD_NRF_IRQ_PORT GPIOG
-#define BOARD_NRF_IRQ_PIN 6U
-
-/* 24C02 EEPROM on I2C1 (bit-banged open-drain) */
 #define BOARD_EEPROM_SCL_PORT GPIOB
 #define BOARD_EEPROM_SCL_PIN 6U
 #define BOARD_EEPROM_SDA_PORT GPIOB
@@ -73,7 +65,8 @@
 #define BOARD_EEPROM_ADDR 0x50U
 #define BOARD_EEPROM_SIZE 256U
 
-/* microSD / TF card on SDIO */
+#define BOARD_SDIO SDIO
+#define BOARD_SDIO_AF 0U
 #define BOARD_SDIO_D0_PORT GPIOC
 #define BOARD_SDIO_D0_PIN 8U
 #define BOARD_SDIO_D1_PORT GPIOC
@@ -87,22 +80,28 @@
 #define BOARD_SDIO_CMD_PORT GPIOD
 #define BOARD_SDIO_CMD_PIN 2U
 
-/* Native USB FS device: PA11 D-, PA12 D+ */
+#define BOARD_NRF_CS_PORT GPIOG
+#define BOARD_NRF_CS_PIN 7U
+#define BOARD_NRF_CE_PORT GPIOG
+#define BOARD_NRF_CE_PIN 8U
+#define BOARD_NRF_IRQ_PORT GPIOG
+#define BOARD_NRF_IRQ_PIN 6U
+
+#define BOARD_USB USB
 #define BOARD_USB_DM_PORT GPIOA
 #define BOARD_USB_DM_PIN 11U
 #define BOARD_USB_DP_PORT GPIOA
 #define BOARD_USB_DP_PIN 12U
 
-/* FSMC LCD interface, 16-bit, NE4 */
-#define BOARD_LCD_NE_PORT GPIOG
-#define BOARD_LCD_NE_PIN 12U
-#define BOARD_LCD_RS_ADDR_BIT 16U
-#define BOARD_LCD_BASE_ADDR 0x6C000000U
-#define BOARD_LCD_RS_ADDR (BOARD_LCD_BASE_ADDR + (1U << BOARD_LCD_RS_ADDR_BIT))
+#define BOARD_LCD_BASE 0x6C000000U
+#define BOARD_LCD_RS_BIT 16U
+#define BOARD_LCD_CMD_ADDR BOARD_LCD_BASE
+#define BOARD_LCD_DATA_ADDR (BOARD_LCD_BASE + (1U << BOARD_LCD_RS_BIT))
+#define BOARD_LCD_BCR ((1U << 0) | (1U << 4) | (1U << 12))
+#define BOARD_LCD_BTR 0x00000A0AU
 #define BOARD_LCD_BL_PORT GPIOB
 #define BOARD_LCD_BL_PIN 0U
 
-/* Resistive touch: bit-banged SPI */
 #define BOARD_TOUCH_SCK_PORT GPIOB
 #define BOARD_TOUCH_SCK_PIN 1U
 #define BOARD_TOUCH_MISO_PORT GPIOB
@@ -114,11 +113,10 @@
 #define BOARD_TOUCH_PEN_PORT GPIOF
 #define BOARD_TOUCH_PEN_PIN 10U
 
-/* Header/LED pin aliases used by the generic device model */
 #define BOARD_LED0_DEV_NAME "led0"
 #define BOARD_LED1_DEV_NAME "led1"
 #define BOARD_KEY0_DEV_NAME "key0"
 #define BOARD_KEY1_DEV_NAME "key1"
-#define BOARD_KEY_UP_DEV_NAME "key_up"
+#define BOARD_KEY_UP_DEV_NAME "key-up"
 
-#endif /* __BOARD_CFG_H__ */
+#endif

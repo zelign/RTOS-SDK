@@ -1,120 +1,86 @@
 /*
- * XPT2046 resistive touch controller (bit-banged SPI).
- *
- * Z100 Mini wiring from the schematic:
- *   T_SCK PB1, T_MISO PB2, T_MOSI PF9, T_CS PF11, T_PEN PF10.
- *
+ * Portable XPT2046 resistive touch driver (bit-banged SPI).
  * SPDX-License-Identifier: MIT
  */
+#include "touch.h"
+#include "soc.h"
 
-#include "device.h"
-#include "driver_api.h"
-#include "board_cfg.h"
-#include "gpio_f1.h"
-
-static const struct gpio_api *gpio_api(void)
-{
-	return (const struct gpio_api *)device_get_binding("gpio")->api;
-}
-
-static void touch_delay(void)
+static void delay(void)
 {
 	for (volatile int i = 0; i < 8; i++)
 		;
 }
-
-static void cs(int level)
+static void cs(const struct touch_config *c, int v)
 {
-	gpio_api()->set(BOARD_TOUCH_CS_PORT, BOARD_TOUCH_CS_PIN, level ? 0 : 1);
+	soc_gpio_set(c->cs_port, c->cs_pin, v ? 0 : 1);
+}
+static void sck(const struct touch_config *c, int v)
+{
+	soc_gpio_set(c->sck_port, c->sck_pin, v);
+}
+static void mosi(const struct touch_config *c, int v)
+{
+	soc_gpio_set(c->mosi_port, c->mosi_pin, v);
+}
+static int miso(const struct touch_config *c)
+{
+	return soc_gpio_get(c->miso_port, c->miso_pin);
 }
 
-static void sck(int level)
+static uint16_t xfer(const struct touch_config *c, uint8_t cmd)
 {
-	gpio_api()->set(BOARD_TOUCH_SCK_PORT, BOARD_TOUCH_SCK_PIN, level);
-}
-
-static void mosi(int level)
-{
-	gpio_api()->set(BOARD_TOUCH_MOSI_PORT, BOARD_TOUCH_MOSI_PIN, level);
-}
-
-static int miso(void)
-{
-	return gpio_api()->get(BOARD_TOUCH_MISO_PORT, BOARD_TOUCH_MISO_PIN);
-}
-
-static uint16_t xpt_transfer(uint8_t cmd)
-{
-	uint16_t value = 0;
-	/* Command byte (MSB first) */
+	uint16_t v = 0;
 	for (int i = 7; i >= 0; i--) {
-		mosi((cmd >> i) & 1U);
-		touch_delay();
-		sck(1);
-		touch_delay();
-		sck(0);
+		mosi(c, (cmd >> i) & 1U); delay();
+		sck(c, 1); delay(); sck(c, 0);
 	}
-	/* 12-bit conversion result */
 	for (int i = 0; i < 12; i++) {
-		sck(1);
-		touch_delay();
-		value = (uint16_t)((value << 1) | (miso() ? 1U : 0U));
-		sck(0);
-		touch_delay();
+		sck(c, 1); delay();
+		v = (uint16_t)((v << 1) | (miso(c) ? 1U : 0U));
+		sck(c, 0); delay();
 	}
-	return value;
+	return v;
 }
 
-static int touch_init(void)
+int touch_device_init(const struct device *dev)
 {
-	gpio_f1_clock_enable(BOARD_TOUCH_SCK_PORT);
-	gpio_f1_clock_enable(BOARD_TOUCH_MISO_PORT);
-	gpio_f1_clock_enable(BOARD_TOUCH_MOSI_PORT);
-	gpio_f1_clock_enable(BOARD_TOUCH_CS_PORT);
-	gpio_f1_clock_enable(BOARD_TOUCH_PEN_PORT);
-
-	gpio_api()->configure(BOARD_TOUCH_SCK_PORT, BOARD_TOUCH_SCK_PIN,
-			      GPIO_F1_OUT_2MHZ, GPIO_F1_CNF_PP);
-	gpio_api()->configure(BOARD_TOUCH_MOSI_PORT, BOARD_TOUCH_MOSI_PIN,
-			      GPIO_F1_OUT_2MHZ, GPIO_F1_CNF_PP);
-	gpio_api()->configure(BOARD_TOUCH_CS_PORT, BOARD_TOUCH_CS_PIN,
-			      GPIO_F1_OUT_2MHZ, GPIO_F1_CNF_PP);
-	gpio_api()->configure(BOARD_TOUCH_MISO_PORT, BOARD_TOUCH_MISO_PIN,
-			      GPIO_F1_INPUT, GPIO_F1_CNF_FLOAT);
-	gpio_api()->configure(BOARD_TOUCH_PEN_PORT, BOARD_TOUCH_PEN_PIN,
-			      GPIO_F1_INPUT, GPIO_F1_CNF_PULL);
-	gpio_api()->set(BOARD_TOUCH_PEN_PORT, BOARD_TOUCH_PEN_PIN, 1);
-	cs(0);
-	sck(0);
+	const struct touch_config *c = dev->config;
+	soc_gpio_clock_enable(c->sck_port);
+	soc_gpio_clock_enable(c->miso_port);
+	soc_gpio_clock_enable(c->mosi_port);
+	soc_gpio_clock_enable(c->cs_port);
+	soc_gpio_clock_enable(c->pen_port);
+	soc_gpio_config(c->sck_port, c->sck_pin, SOC_GPIO_OUTPUT_PP, SOC_GPIO_NOPULL, 0);
+	soc_gpio_config(c->mosi_port, c->mosi_pin, SOC_GPIO_OUTPUT_PP, SOC_GPIO_NOPULL, 0);
+	soc_gpio_config(c->cs_port, c->cs_pin, SOC_GPIO_OUTPUT_PP, SOC_GPIO_NOPULL, 0);
+	soc_gpio_config(c->miso_port, c->miso_pin, SOC_GPIO_INPUT, SOC_GPIO_NOPULL, 0);
+	soc_gpio_config(c->pen_port, c->pen_pin, SOC_GPIO_INPUT, SOC_GPIO_PULLUP, 0);
+	cs(c, 0); sck(c, 0);
 	return 0;
 }
 
-static int touch_read(uint16_t *x, uint16_t *y, uint16_t *pressure)
+static int touch_init_api(const struct device *dev)
 {
+	return touch_device_init(dev);
+}
+
+static int touch_read(const struct device *dev, uint16_t *x, uint16_t *y,
+		      uint16_t *pressure)
+{
+	const struct touch_config *c = dev->config;
 	if (!x || !y)
 		return -1;
-	cs(1);
-	uint16_t raw_x = xpt_transfer(0x90);
-	uint16_t raw_y = xpt_transfer(0xD0);
-	uint16_t raw_p = xpt_transfer(0xB0);
-	cs(0);
-	*x = raw_x;
-	*y = raw_y;
-	if (pressure)
-		*pressure = raw_p;
+	cs(c, 1);
+	uint16_t rx = xfer(c, 0x90);
+	uint16_t ry = xfer(c, 0xD0);
+	uint16_t rp = xfer(c, 0xB0);
+	cs(c, 0);
+	*x = rx; *y = ry;
+	if (pressure) *pressure = rp;
 	return 0;
 }
 
-static const struct touch_api touch_api = {
-	.init = touch_init,
+const struct touch_api touch_api = {
+	.init = touch_init_api,
 	.read = touch_read,
 };
-
-static int touch_dev_init(const struct device *dev)
-{
-	(void)dev;
-	return touch_init();
-}
-
-DEVICE_DEFINE(touch, "z100mini-touch", touch_dev_init, NULL, NULL, &touch_api,
-	      DEVICE_INIT_POST_KERNEL);

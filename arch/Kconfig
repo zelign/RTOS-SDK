@@ -14,6 +14,14 @@ endchoice
 
 if ARM32
 
+config ARCH_ID
+	string
+	default "arm"
+
+config PRODUCT
+	string
+	default "z100mini"
+
 choice
 	prompt "ARM core"
 	default Cortex_M3
@@ -120,3 +128,27 @@ config VERBOSE
 	default n
 
 endif # ARM32
+
+if MCS_51
+
+config ARCH_ID
+	string
+	default "8051"
+
+config PRODUCT
+	string
+	default "8051"
+
+config COMPILER
+	string
+	default "sdcc"
+
+config SYS_CLOCK_HZ
+	int "System clock (Hz)"
+	default 11059200
+
+config PRODUCT_ID
+	string
+	default "8051"
+
+endif # MCS_51

@@ -2,9 +2,9 @@ set(CUR_LIB ucos3_kernel)
 add_library(${CUR_LIB} STATIC)
 set_target_properties(${CUR_LIB} PROPERTIES CUR_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
-set(UCOS3_DIR ${SDK_DIR}/third_party/ucos3)
-set(UCCPU_DIR ${SDK_DIR}/third_party/uc_cpu)
-set(UCLIB_DIR ${SDK_DIR}/third_party/uc_lib)
+set(UCOS3_DIR ${SDK_DIR}/kernel/ucos3/upstream)
+set(UCCPU_DIR ${SDK_DIR}/lib/uc_cpu)
+set(UCLIB_DIR ${SDK_DIR}/lib/uc_lib)
 
 set(SOURCE_FILES
 	${UCOS3_DIR}/Source/os_cfg_app.c

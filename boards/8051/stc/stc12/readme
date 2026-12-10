@@ -1,0 +1,6 @@
+STC12 (8051)
+============
+
+STC12 is an enhanced 8051 with additional SFRs and timer modes.  Support is
+not enabled in the current build matrix; the common STC89C52 board files show
+the intended layout (clock, GPIO, UART, startup).

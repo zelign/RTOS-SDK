@@ -2,7 +2,7 @@ set(CUR_LIB lib__tinyusb)
 add_library(${CUR_LIB} STATIC)
 set_target_properties(${CUR_LIB} PROPERTIES CUR_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
-set(TINYUSB_DIR ${SDK_DIR}/third_party/tinyusb)
+set(TINYUSB_DIR ${SDK_DIR}/lib/usb/tinyusb/upstream)
 set(SOURCE_FILES
 	${TINYUSB_DIR}/src/tusb.c
 	${TINYUSB_DIR}/src/common/tusb_fifo.c

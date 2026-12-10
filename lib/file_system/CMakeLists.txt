@@ -23,7 +23,7 @@ elseif(CONFIG_FS_FATFS)
 	add_library(${CUR_LIB} STATIC)
 	set_target_properties(${CUR_LIB} PROPERTIES CUR_LIB_DIR ${FS_DIR})
 	set(SOURCE_FILES
-		${SDK_DIR}/third_party/fatfs/source/ff.c
+		${SDK_DIR}/lib/file_system/fatfs/upstream/source/ff.c
 		${FS_DIR}/fs_block.c
 		${FS_DIR}/fs_fatfs.c
 	)
@@ -31,7 +31,7 @@ elseif(CONFIG_FS_FATFS)
 		-include ${FS_DIR}/fatfs/ffconf.h)
 	target_include_directories(${CUR_LIB} PUBLIC ${INC_DIRS}
 		${FS_DIR}/fatfs
-		${SDK_DIR}/third_party/fatfs/source)
+		${SDK_DIR}/lib/file_system/fatfs/upstream/source)
 elseif(CONFIG_FS_FILEX)
 	set(CUR_LIB lib__filex)
 	add_library(${CUR_LIB} STATIC)

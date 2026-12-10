@@ -2,7 +2,7 @@ set(CUR_LIB ucos2_kernel)
 add_library(${CUR_LIB} STATIC)
 set_target_properties(${CUR_LIB} PROPERTIES CUR_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
-set(UCOS2_DIR ${SDK_DIR}/third_party/ucos2)
+set(UCOS2_DIR ${SDK_DIR}/kernel/ucos2/upstream)
 set(SOURCE_FILES
 	${UCOS2_DIR}/Source/os_core.c
 	${UCOS2_DIR}/Source/os_flag.c

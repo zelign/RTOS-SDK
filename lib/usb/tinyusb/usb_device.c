@@ -7,8 +7,9 @@
 #include "tusb.h"
 #include <string.h>
 #include <stm32f1xx.h>
-
-void usb_dc_f1_low_level_init(void);
+#include "device.h"
+#include "driver_api.h"
+#include "usb_dc.h"
 
 enum {
 	ITF_NUM_CDC = 0,
@@ -99,6 +100,9 @@ void USB_HP_CAN1_TX_IRQHandler(void)
 
 int usb_device_init(void)
 {
-	usb_dc_f1_low_level_init();
+	const struct device *dev = device_get_binding("usb-dc");
+	const struct usb_dc_api *api = dev ? (const struct usb_dc_api *)dev->api : NULL;
+	if (api && api->init)
+		api->init(dev);
 	return tusb_init() ? 0 : -1;
 }

@@ -7,6 +7,7 @@ add_subdirectory(${BOARD_DIR})
 
 target_link_libraries(${CUR_LIB}
 	PUBLIC arch__${ARCH}
+	PUBLIC ${SDK_SOC_LIB}
 )
 
 add_link_libs(${CUR_LIB})

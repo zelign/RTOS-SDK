@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Create a FAT filesystem image from a directory.
+
+Uses the official dosfstools/mtools utilities; both are common host packages:
+  sudo apt install dosfstools mtools
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--size", default="32M", help="image size (e.g. 32M)")
+    parser.add_argument("--source", default=None, help="directory to copy")
+    parser.add_argument("--output", required=True, help="output image")
+    parser.add_argument("--fat", default="16", choices=["12", "16", "32"])
+    parser.add_argument("--label", default="RTOSSDK")
+    args = parser.parse_args()
+
+    for tool in ("mkfs.fat", "mcopy"):
+        if not shutil.which(tool):
+            print(f"missing {tool}; install dosfstools and mtools", file=sys.stderr)
+            return 2
+
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        out.unlink()
+    with open(out, "wb") as f:
+        f.truncate(0)
+    # mkfs.fat does not create the file itself.
+    subprocess.run(["truncate", "-s", args.size, str(out)], check=True)
+    fat = args.fat
+    try:
+        subprocess.run(["mkfs.fat", "-F", fat, "-n", args.label, str(out)],
+                       check=True)
+    except subprocess.CalledProcessError:
+        # Small images may be below the FAT16/FAT32 minimum.
+        fat = "12"
+        subprocess.run(["mkfs.fat", "-F", fat, "-n", args.label, str(out)],
+                       check=True)
+
+    if args.source:
+        src = Path(args.source)
+        if not src.exists():
+            print(f"source not found: {src}", file=sys.stderr)
+            return 2
+        for item in sorted(src.iterdir()):
+            subprocess.run(["mcopy", "-i", str(out), "-s", str(item), "::/"],
+                           check=True)
+    else:
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as tmp:
+            tmp.write("RTOS-SDK image\n")
+            tmp_name = tmp.name
+        try:
+            subprocess.run(["mcopy", "-i", str(out), tmp_name, "::/README.TXT"],
+                           check=True)
+        finally:
+            Path(tmp_name).unlink(missing_ok=True)
+
+    print(f"created {out} ({out.stat().st_size} bytes, FAT{fat})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

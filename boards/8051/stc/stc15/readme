@@ -1,0 +1,6 @@
+STC15 (8051)
+============
+
+STC15 uses a different SFR map and internal oscillator.  Support is not
+enabled in the current build matrix; add a board_cfg.h/board.c pair under this
+directory and a matching defconfig when the target carrier is available.

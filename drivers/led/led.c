@@ -1,54 +1,36 @@
 /*
- * Copyright (c) 2023-2024 Simon. All rights reserved.
- *
+ * Portable LED driver.  Board files provide led_config instances.
  * SPDX-License-Identifier: MIT
  */
-
 #include "led.h"
-#include "initcall.h"
+#include "soc.h"
 
-void led_init(unsigned int led, enum gpio_set original_state)
+int led_device_init(const struct device *dev)
 {
-	switch (led) {
-	case LED_RED: {
-		gpio_init(LED_RED_PORT, LED_RED_PIN, OUTPUT, PUSH, GPIO_2MHZ,
-			  UP_PULL, original_state);
-		break;
-	}
-	case LED_GREEN: {
-		gpio_init(LED_GREEN_PORT, LED_GREEN_PIN, OUTPUT, PUSH,
-			  GPIO_2MHZ, UP_PULL, original_state);
-		break;
-	}
-	default:
-		break;
-	}
+	const struct led_config *cfg = dev->config;
+	soc_gpio_clock_enable(cfg->port);
+	soc_gpio_config(cfg->port, cfg->pin, SOC_GPIO_OUTPUT_PP,
+			SOC_GPIO_NOPULL, 0);
+	soc_gpio_set(cfg->port, cfg->pin, cfg->active_low ? 1 : 0);
+	return 0;
 }
 
-void led_light(unsigned int led)
+static int led_set(const struct device *dev, int on)
 {
-	switch (led) {
-	case LED_RED:
-		gpio_pin_cfg(LED_RED_PORT, LED_RED_PIN, RESET);
-		break;
-	case LED_GREEN:
-		gpio_pin_cfg(LED_GREEN_PORT, LED_GREEN_PIN, RESET);
-		break;
-	default:
-		break;
-	}
+	const struct led_config *cfg = dev->config;
+	soc_gpio_set(cfg->port, cfg->pin,
+		     cfg->active_low ? !on : !!on);
+	return 0;
 }
 
-void led_off(unsigned int led)
+static int led_get(const struct device *dev)
 {
-	switch (led) {
-	case LED_RED:
-		gpio_pin_cfg(LED_RED_PORT, LED_RED_PIN, SET);
-		break;
-	case LED_GREEN:
-		gpio_pin_cfg(LED_GREEN_PORT, LED_GREEN_PIN, SET);
-		break;
-	default:
-		break;
-	}
+	const struct led_config *cfg = dev->config;
+	int level = soc_gpio_get(cfg->port, cfg->pin);
+	return cfg->active_low ? !level : level;
 }
+
+const struct led_api led_api = {
+	.set = led_set,
+	.get = led_get,
+};

@@ -1,20 +1,12 @@
 #!/usr/bin/env python3
-"""SDK build driver.
+"""SDK configuration/build driver.
 
-The public entry point is still ``make <name>_defconfig``.  Both that Makefile
-target and the ``west config`` wrapper call this script.
+Modes:
+  --defconfig NAME   merge product defaults + boards/configs/NAME, run Kconfig
+  --config PATH      build a .config produced by `west config` (menuconfig)
 
-A defconfig name has the historic layout:
-
-    <arch>_<board>_<chip>_<product>_defconfig
-
-for example:
-
-    arm_stm32_f103z100mini_z100mini_defconfig
-
-The script merges products/<product>/prj.cfg followed by the selected
-boards/configs/<name>_defconfig, runs Kconfiglib, emits autoconfig.h plus
-autoconfig.cmake, and then configures and builds with CMake/Ninja.
+Build artifacts go to output/{arch}-{board}-{kernel}-{soc}/ by default.
+Both `west build` and the validation matrix use this script.
 """
 
 from __future__ import annotations
@@ -41,14 +33,13 @@ def parse_defconfig(name: str) -> dict[str, str]:
         raise SystemExit(
             f"defconfig must be <arch>_<board>_<chip>_<product>_defconfig: {name}"
         )
-    arch, board, chip, product = parts[0], parts[1], parts[2], parts[-1]
     return {
         "name": name,
         "platform": stem,
-        "arch": arch,
-        "board": board,
-        "chip": chip,
-        "product": product,
+        "arch": parts[0],
+        "board": parts[1],
+        "chip": parts[2],
+        "product": parts[-1],
     }
 
 
@@ -59,11 +50,6 @@ def run(cmd: list[str], env: dict[str, str] | None = None,
 
 
 def merge_configs(paths: list[Path], out: Path) -> None:
-    """Merge Kconfig fragments, keeping the last assignment for each symbol.
-
-    This avoids kconfiglib's fatal "set more than once" warning when a product
-    default and a defconfig both set the same prompt symbol.
-    """
     values: dict[str, str] = {}
     order: list[str] = []
     for path in paths:
@@ -94,21 +80,76 @@ def read_config(path: Path) -> dict[str, str]:
     for line in path.read_text(encoding="utf-8").splitlines():
         m = re.match(r"^CONFIG_([A-Za-z0-9_]+)=(.*)$", line)
         if m:
-            values[m.group(1)] = m.group(2).strip().strip('"')
+            values["CONFIG_" + m.group(1)] = m.group(2).strip().strip('"')
     return values
+
+
+def generate_config(temp: Path, defconfig: Path | None, config: Path | None,
+                    prj_cfg: Path | None) -> None:
+    temp.mkdir(parents=True, exist_ok=True)
+    dot_config = temp / ".config"
+    if defconfig is not None:
+        merged = temp / "merged.cfg"
+        configs = ([prj_cfg] if prj_cfg else []) + [defconfig]
+        merge_configs([p for p in configs if p], merged)
+        dot_config.write_text("", encoding="utf-8")
+        run([
+            sys.executable, str(SDK_DIR / "scripts" / "kconfig.py"),
+            str(SDK_DIR / "Kconfig"),
+            str(dot_config),
+            str(temp / "autoconfig.h"),
+            str(temp / "source.txt"),
+            str(merged),
+        ])
+    else:
+        if config is None:
+            raise SystemExit("either defconfig or config is required")
+        shutil.copyfile(config, dot_config)
+    run([
+        sys.executable, str(SDK_DIR / "scripts" / "gen_autoconfig.py"),
+        str(dot_config), str(temp / "autoconfig.h"),
+        str(temp / "autoconfig.cmake"),
+    ])
+
+
+def build_identity(values: dict[str, str], info: dict[str, str]) -> dict[str, str]:
+    arch = values.get("CONFIG_ARCH_ID") or info.get("arch", "arm")
+    board = values.get("CONFIG_BOARD") or info.get("chip", "unknown")
+    kernel = values.get("CONFIG_KERNEL_ID")
+    if not kernel:
+        if values.get("CONFIG_FREERTOS") == "y":
+            kernel = "freertos"
+        elif values.get("CONFIG_UCOSII") == "y":
+            kernel = "ucos2"
+        elif values.get("CONFIG_UCOSIII") == "y":
+            kernel = "ucos3"
+        elif values.get("CONFIG_RT_THREAD") == "y":
+            kernel = "rtthread"
+        else:
+            kernel = "none"
+    soc = values.get("CONFIG_SOC") or info.get("chip", "unknown")
+    product = values.get("CONFIG_PRODUCT") or info.get("product", "z100mini")
+    compiler = values.get("CONFIG_COMPILER") or "arm-none-eabi"
+    return {
+        "arch": arch,
+        "board": board,
+        "kernel": kernel,
+        "soc": soc,
+        "product": product,
+        "compiler": compiler,
+        "build_name": f"{arch}-{board}-{kernel}-{soc}",
+    }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--defconfig", help="name of the *_defconfig file")
-    parser.add_argument("--list", action="store_true",
-                        help="list available defconfigs")
-    parser.add_argument("--no-build", action="store_true",
-                        help="configure only")
+    parser.add_argument("--config", help="existing .config produced by west config")
+    parser.add_argument("--build-dir", help="override the output build directory")
+    parser.add_argument("--list", action="store_true", help="list defconfigs")
+    parser.add_argument("--no-build", action="store_true", help="configure only")
     parser.add_argument("--configure-only", action="store_true",
                         help="alias for --no-build")
-    parser.add_argument("--build-only", action="store_true",
-                        help="skip Kconfig/CMake configuration")
     parser.add_argument("--clean", action="store_true",
                         help="remove the build directory first")
     parser.add_argument("--verbose", action="store_true")
@@ -119,100 +160,79 @@ def main() -> int:
             print(path.name)
         return 0
 
-    if not args.defconfig:
-        parser.error("--defconfig is required (or use --list)")
+    if not args.defconfig and not args.config:
+        parser.error("--defconfig or --config is required")
 
-    info = parse_defconfig(args.defconfig)
-    name = info["name"]
-    defconfig = CONFIG_DIR / name
-    if not defconfig.exists():
-        raise SystemExit(f"defconfig not found: {defconfig}")
+    info: dict[str, str] = {}
+    defconfig = None
+    prj_cfg = None
+    if args.defconfig:
+        info = parse_defconfig(args.defconfig)
+        defconfig = CONFIG_DIR / args.defconfig
+        if not defconfig.exists():
+            raise SystemExit(f"defconfig not found: {defconfig}")
+        prj_cfg = SDK_DIR / "products" / info["product"] / "prj.cfg"
+    else:
+        info = {"product": "z100mini", "arch": "arm", "chip": "unknown"}
 
-    product_dir = SDK_DIR / "products" / info["product"]
+    work = OUTPUT_DIR / ".sdk-config-tmp"
+    if work.exists():
+        shutil.rmtree(work)
+    try:
+        generate_config(work, defconfig, Path(args.config) if args.config else None,
+                        prj_cfg)
+        values = read_config(work / ".config")
+        ident = build_identity(values, info)
+        build_dir = Path(args.build_dir) if args.build_dir else \
+            OUTPUT_DIR / ident["build_name"]
+        if args.clean and build_dir.exists():
+            shutil.rmtree(build_dir)
+        config_out = build_dir / "config"
+        config_out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(work, config_out, dirs_exist_ok=True)
+    finally:
+        if work.exists():
+            shutil.rmtree(work)
+
+    product_dir = SDK_DIR / "products" / ident["product"]
     if not product_dir.is_dir():
         raise SystemExit(f"product not found: {product_dir}")
-    prj_cfg = product_dir / "prj.cfg"
 
-    build_dir = OUTPUT_DIR / info["platform"]
-    config_out = build_dir / "config"
-    autoconfig_h = config_out / "autoconfig.h"
-    autoconfig_cmake = config_out / "autoconfig.cmake"
-    dot_config = config_out / ".config"
-    source_txt = config_out / "source.txt"
+    env = os.environ.copy()
+    env.update({
+        "SDK_DIR": str(SDK_DIR),
+        "ARCH": ident["arch"],
+        "BOARD": "stm32" if ident["arch"] == "arm" else "c51",
+        "CHIP": ident["board"],
+        "PRODUCT": ident["product"],
+        "COMPILER": ident["compiler"],
+        "AUTO_CONFIG": str(config_out),
+    })
 
-    if args.clean and build_dir.exists():
-        print(f"Removing {build_dir}")
-        shutil.rmtree(build_dir)
-    config_out.mkdir(parents=True, exist_ok=True)
+    cmake_cmd = [
+        "cmake", "-G", "Ninja",
+        f"-DPRODUCT={ident['product']}",
+        f"-DARCH={ident['arch']}",
+        f"-DBOARD={'stm32' if ident['arch'] == 'arm' else 'c51'}",
+        f"-DCHIP={ident['board']}",
+        f"-DCOMPILER={ident['compiler']}",
+        f"-DAUTO_CONFIG={config_out}",
+        f"-DSDK_DIR={SDK_DIR}",
+        "-S", str(product_dir),
+        "-B", str(build_dir),
+    ]
+    if args.verbose:
+        cmake_cmd.append("-DCMAKE_VERBOSE_MAKEFILE=ON")
+    run(cmake_cmd, env=env)
 
-    if not args.build_only:
-        # Always regenerate from a clean merged configuration.
-        dot_config.write_text("", encoding="utf-8")
-        configs_in = [str(defconfig)]
-        if prj_cfg.exists():
-            configs_in.insert(0, str(prj_cfg))
-
-        merged_cfg = config_out / "merged.cfg"
-        merge_configs([Path(p) for p in configs_in], merged_cfg)
-        run([
-            sys.executable, str(SDK_DIR / "scripts" / "kconfig.py"),
-            str(SDK_DIR / "Kconfig"),
-            str(dot_config),
-            str(autoconfig_h),
-            str(source_txt),
-            str(merged_cfg),
-        ])
-        run([
-            sys.executable, str(SDK_DIR / "scripts" /
-                                 "gen_autoconfig_cmake.py"),
-            str(dot_config), str(autoconfig_cmake),
-        ])
-
-        values = read_config(dot_config)
-        compiler = values.get("CONFIG_COMPILER", "arm-none-eabi")
-
-        env = os.environ.copy()
-        env.update({
-            "SDK_DIR": str(SDK_DIR),
-            "ARCH": info["arch"],
-            "BOARD": info["board"],
-            "CHIP": info["chip"],
-            "PRODUCT": info["product"],
-            "COMPILER": compiler,
-            "AUTO_CONFIG": str(config_out),
-        })
-
-        cmake_cmd = [
-            "cmake", "-G", "Ninja",
-            f"-DPRODUCT={info['product']}",
-            f"-DARCH={info['arch']}",
-            f"-DBOARD={info['board']}",
-            f"-DCHIP={info['chip']}",
-            f"-DCOMPILER={compiler}",
-            f"-DAUTO_CONFIG={config_out}",
-            f"-DSDK_DIR={SDK_DIR}",
-            "-S", str(product_dir),
-            "-B", str(build_dir),
-        ]
-        if args.verbose:
-            cmake_cmd.append("-DCMAKE_VERBOSE_MAKEFILE=ON")
-        run(cmake_cmd, env=env)
-
-    if not args.no_build:
-        env = os.environ.copy()
-        env.update({
-            "SDK_DIR": str(SDK_DIR),
-            "ARCH": info["arch"],
-            "BOARD": info["board"],
-            "CHIP": info["chip"],
-            "PRODUCT": info["product"],
-            "AUTO_CONFIG": str(config_out),
-        })
+    if not args.no_build and not args.configure_only:
         run(["cmake", "--build", str(build_dir)], env=env)
 
     print(f"Build directory: {build_dir}")
-    for artifact in ("z100mini.hex", "z100mini.bin", "z100mini.elf"):
-        p = build_dir / artifact
+    print(f"Build identity: {ident['build_name']}")
+    for name in (f"{ident['product']}.hex", "firmware.hex", "demo.hex",
+                 f"{ident['product']}.elf", "firmware.ihx"):
+        p = build_dir / name
         if p.exists():
             print(f"Artifact: {p}")
     return 0

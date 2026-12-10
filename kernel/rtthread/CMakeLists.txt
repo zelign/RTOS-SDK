@@ -2,7 +2,7 @@ set(CUR_LIB rtthread_kernel)
 add_library(${CUR_LIB} STATIC)
 set_target_properties(${CUR_LIB} PROPERTIES CUR_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
-set(RT_DIR ${SDK_DIR}/third_party/rtthread)
+set(RT_DIR ${SDK_DIR}/kernel/rtthread/upstream)
 set(SOURCE_FILES
 	${RT_DIR}/src/clock.c
 	${RT_DIR}/src/components.c

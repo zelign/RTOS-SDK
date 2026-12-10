@@ -1,7 +1,7 @@
 #ifndef __STORAGE_H__
 #define __STORAGE_H__
 
-#include "flash.h"
+#include "nor_flash.h"
 #include "autoconfig.h"
 
 #ifdef CONFIG_BY25Q64AS

@@ -1,0 +1,94 @@
+# 4. Board and SoC Support
+
+## 4.1 SoC abstraction
+
+The public SoC interface is declared in `soc/include/soc.h`. It hides the
+STM32F1/F4 register differences and provides the primitives used by portable
+drivers.
+
+| Function | Purpose |
+| --- | --- |
+| `soc_clock_init()` | Configure the system PLL and `SystemCoreClock` |
+| `soc_clock_hz()` | Return the current core clock |
+| `soc_delay_us()` | Busy-wait microsecond delay |
+| `soc_gpio_clock_enable()` | Enable a GPIO port clock |
+| `soc_gpio_config()` | Configure mode, pull and alternate function |
+| `soc_gpio_set()` / `soc_gpio_get()` | Write/read a pin |
+| `soc_uart_init()` / `soc_uart_putc()` / `soc_uart_getc()` | Polled UART |
+| `soc_spi_init()` / `soc_spi_transfer()` | Polled SPI master |
+| `soc_sdio_init()` / `soc_sdio_read_blocks()` / `soc_sdio_write_blocks()` | SDIO block I/O |
+| `soc_fsmc_init()` | Configure FSMC bank 1 NE4 |
+| `soc_rtc_init()` / `soc_rtc_get()` / `soc_rtc_set()` | RTC |
+| `soc_usb_dc_init()` / `soc_usb_dc_deinit()` | USB device controller clock/pins |
+
+The SoC backend is a single `soc__stm32` target compiled with
+`STM32F103xE` or `STM32F407xx`. Register differences are isolated with
+`#if defined(...)` inside `soc/st/stm32/`, while board pin data remains in the
+board directory.
+
+## 4.2 STM32F103 Z100 Mini
+
+Board directory: `boards/arm/stm32/f103z100mini/`.
+
+| Peripheral | Pins |
+| --- | --- |
+| LED0 / LED1 | PB5 / PE5 (active low) |
+| KEY0 / KEY1 / WK_UP | PE4 / PE3 (active low), PA0 (active high) |
+| USART1 | PA9 TX, PA10 RX |
+| SPI2 | PB13 SCK, PB14 MISO, PB15 MOSI |
+| W25Q64 | CS PB12 on SPI2 |
+| 24C02 | PB6 SCL, PB7 SDA |
+| SDIO | PC8–PC12, PD2 |
+| nRF24L01 | CS PG7, CE PG8, IRQ PG6 on SPI2 |
+| USB FS | PA11 D−, PA12 D+ |
+| LCD FSMC | 16-bit data, NE4 PG12, RS A16 |
+| Touch | PB1 SCK, PB2 MISO, PF9 MOSI, PF11 CS, PF10 PEN |
+| RTC | LSE 32.768 kHz |
+
+## 4.3 STM32F407 T100
+
+Board directory: `boards/arm/stm32/f407t100/`.
+
+| Peripheral | Pins |
+| --- | --- |
+| LED0 / LED1 | PF9 / PF10 (active low) |
+| KEY0 / KEY1 / WK_UP | PE4 / PE3 (active low), PA0 (active high) |
+| USART1 | PA9 TX, PA10 RX, AF7 |
+| SPI1 | PB3 SCK, PB4 MISO, PB5 MOSI, AF5 |
+| W25Q16 | CS PB14 on SPI1 |
+| 24C02 | PB8 SCL, PB9 SDA |
+| SDIO | PC8–PC12, PD2, AF12 |
+| nRF24L01 | CE PG6, CS PG7, IRQ PG8 on SPI1 |
+| USB FS | PA11 D−, PA12 D+, AF10 |
+| LCD FSMC | 16-bit data, NE4 PG12, RS A6 PF12, BL PB15 |
+| Touch | PB0 SCK, PB2 MISO, PF11 MOSI, PC13 CS, PB1 PEN |
+| RTC | LSE 32.768 kHz |
+
+The LCD panel controller is not named in the schematic. The portable LCD driver
+uses the ILI9341 command set; only the controller initialization sequence would
+change for a different panel.
+
+## 4.4 STC89C52
+
+Board directory: `boards/8051/c51/stc89c52/`.
+
+| Signal | Pin |
+| --- | --- |
+| LED | P2.0, active low |
+| Key | P3.2 |
+| UART | P3.1 TX, P3.0 RX |
+| Clock | 11.0592 MHz |
+
+The 8051 product is built with SDCC and `packihx`; it supports the bare-metal
+kernel option only. STC12/STC15/STC32G placeholders document the extension
+points.
+
+## 4.5 Adding a board
+
+1. Create `boards/<arch>/<family>/<board>/` with `board_cfg.h`, `board.c`,
+   `board_devices.c`, `board_init.h`, and a linker script (if applicable).
+2. Add a Kconfig board choice and `BOARD`, `SOC`, `PRODUCT` defaults.
+3. Add the board subdirectory to the family CMakeLists.
+4. Add a defconfig for validation.
+5. Provide the FreeRTOSConfig/RT-Thread/Kconfig configuration files when the
+   board is intended for kernel use.

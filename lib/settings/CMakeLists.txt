@@ -2,7 +2,7 @@ set(CUR_LIB lib__settings)
 add_library(${CUR_LIB} STATIC)
 set_target_properties(${CUR_LIB} PROPERTIES CUR_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
-set(FDB_DIR ${SDK_DIR}/third_party/flashdb)
+set(FDB_DIR ${SDK_DIR}/lib/flashdb)
 set(SOURCE_FILES
 	${FDB_DIR}/src/fdb.c
 	${FDB_DIR}/src/fdb_kvdb.c

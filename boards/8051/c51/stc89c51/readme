@@ -1,0 +1,6 @@
+STC89C51 (8051)
+===============
+
+Placeholder for the STC89C51 variant.  It is pin-compatible with the
+STC89C52 board support; copy ../stc89c52 and change the part-specific memory
+size in the board readme/defconfig when a real carrier is used.

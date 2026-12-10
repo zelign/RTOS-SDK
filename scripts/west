@@ -4,20 +4,19 @@
 #
 # Upstream west has a built-in `west config` command (settings management).
 # A west extension command cannot override a built-in command, so the SDK
-# ships this wrapper instead.  Put scripts/ early in PATH:
+# ships this wrapper instead.  It is placed on PATH by the venv activation
+# hook installed by scripts/setup_west_venv.py.
 #
-#     export PATH="$PWD/scripts:$PATH"
-#     west config
+# SDK commands:
+#   west config   menuconfig UI, saved to .west/sdk.config
+#   west build    build the saved configuration
+#   west validate build the validation matrix
+#   west setup    create/refresh the /opt venv
+#   west flash    flash the saved ARM image
+#   west stlink   build the stlink host tools
+#   west clean    remove output and the saved config
 #
-# Compatibility rule:
-#   * `west config` with no upstream settings syntax -> SDK single-level
-#     defconfig selector (then builds it).
-#   * `west config --list|-l|-h|--help|--get|--set|--unset|--delete|
-#     --global|--local|--system|key value ...` -> forwarded to the real west
-#     if installed, otherwise a helpful error is printed.
-#
-# Also supports `west build` (delegates to the selected defconfig) and forwards
-# every other command to the real west.
+# Other commands are forwarded to the upstream west module in the venv.
 
 set -u
 
@@ -39,7 +38,7 @@ forward_real_west() {
     fi
     echo "This SDK ships a west wrapper, but no upstream west module is available." >&2
     echo "Create and activate the isolated venv first:" >&2
-    echo "  ./scripts/setup_west_venv.sh" >&2
+    echo "  ./scripts/setup_west_venv.py" >&2
     echo "  source /opt/rtos-sdk-venv/bin/activate" >&2
     echo "Then re-run: west $*" >&2
     exit 127
@@ -47,8 +46,13 @@ forward_real_west() {
 
 if [ "$#" -eq 0 ]; then
     echo "RTOS-SDK west wrapper"
-    echo "  west config [-c NAME] [--list]   select/build a defconfig"
-    echo "  west build [-b NAME] [-p]        build selected defconfig"
+    echo "  west config       menuconfig UI, saved to .west/sdk.config"
+    echo "  west build        build the saved configuration"
+    echo "  west validate     build the validation matrix"
+    echo "  west setup        create/refresh the /opt venv"
+    echo "  west flash        flash the saved build with st-flash"
+    echo "  west stlink       build the stlink host tools"
+    echo "  west clean        remove build output and saved config"
     echo "  west <other...>                  forwarded to upstream west"
     exit 0
 fi
@@ -58,16 +62,36 @@ shift
 
 case "${cmd}" in
     config)
-        # Preserve upstream settings-management syntax.
-        case "${1:-}" in
-            -h|--help|-l|--list|--get|--set|--unset|--delete|--global|--local|--system)
-                forward_real_west config "$@"
-                ;;
-        esac
-        exec python3 "${SCRIPT_DIR}/west_config.py" "$@"
+        if [ "$#" -ne 0 ]; then
+            echo "west config takes no options; the menu is the interface." >&2
+            exit 2
+        fi
+        exec python3 "${SCRIPT_DIR}/west_config.py"
         ;;
     build)
-        exec python3 "${SCRIPT_DIR}/west_build.py" "$@"
+        if [ "$#" -ne 0 ]; then
+            echo "west build takes no options; edit 'west config' instead." >&2
+            exit 2
+        fi
+        exec python3 "${SCRIPT_DIR}/west_build.py"
+        ;;
+    validate)
+        exec python3 "${SCRIPT_DIR}/validate_matrix.py" "$@"
+        ;;
+    setup)
+        exec python3 "${SCRIPT_DIR}/setup_west_venv.py"
+        ;;
+    flash)
+        exec python3 "${SDK_DIR}/tools/flash.py"
+        ;;
+    stlink)
+        cmake -S "${SDK_DIR}/tools/stlink" -B "${SDK_DIR}/tools/stlink/build" \
+            -DCMAKE_BUILD_TYPE=Release
+        exec cmake --build "${SDK_DIR}/tools/stlink/build" -j "$(nproc)"
+        ;;
+    clean)
+        rm -rf "${SDK_DIR}/output" "${SDK_DIR}/.west/sdk.config"
+        echo "removed output/ and .west/sdk.config"
         ;;
     *)
         forward_real_west "${cmd}" "$@"

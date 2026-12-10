@@ -51,7 +51,7 @@ config FLASH
 	depends on SPI
 	default y
 
-source "drivers/flash/Kconfig"
+source "drivers/nor_flash/Kconfig"
 
 config SDIO
 	bool "SDIO / TF card"

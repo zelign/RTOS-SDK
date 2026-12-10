@@ -1,0 +1,5 @@
+STC32G (8051-compatible)
+========================
+
+STC32G is a newer 251/8051-compatible family.  It needs its own startup and
+SFR definitions; it is not part of the current validation matrix.
