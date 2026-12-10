@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 OUT = ROOT / "html"
 CHM = "RTOS-SDK.chm"
+CHM_PATH = ROOT.parent / CHM
 
 PAGES = [
     ("index.md", "Title and Abstract"),
@@ -172,9 +173,9 @@ def main() -> int:
     subprocess.run([chmcmd, "RTOS-SDK.hhp"], cwd=OUT, check=True)
     built = OUT / CHM
     if built.exists():
-        shutil.copyfile(built, ROOT / CHM)
+        shutil.copyfile(built, CHM_PATH)
         built.unlink()
-    print("wrote", ROOT / CHM)
+    print("wrote", CHM_PATH)
     return 0
 
 

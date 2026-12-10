@@ -1,7 +1,7 @@
 # Build and configuration
 
 The SDK is now west-driven; the top-level Makefile has been removed.  See
-`socs/src/03_build_workflow.md` (and the CHM manual) for the full description.
+`docs/manual/src/03_build_workflow.md` (and the CHM manual) for the full description.
 
 ```sh
 ./scripts/setup_west_venv.py

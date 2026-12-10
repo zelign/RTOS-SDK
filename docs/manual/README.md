@@ -15,10 +15,10 @@ Sources:
 Rebuild:
 
 ```sh
-python3 socs/gen_figures.py
-python3 socs/build_docs.py
+python3 docs/manual/gen_figures.py
+python3 docs/manual/build_docs.py
 ```
 
 `build_docs.py` requires `chmcmd` (Ubuntu package `fp-utils`).
-The generated HTML working tree is `socs/html/` and is not committed; the CHM
+The generated HTML working tree is `docs/manual/html/` and is not committed; the CHM
 is committed for offline use.

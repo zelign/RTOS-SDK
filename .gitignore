@@ -7,6 +7,6 @@ cscope.*
 .west/config
 
 
-socs/html/
+docs/manual/html/
 
 .west/sdk.config

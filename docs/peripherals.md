@@ -2,7 +2,7 @@
 
 Portable drivers live in `drivers/` and consume board records from
 `drivers/core/driver_config.h`; register-level differences live in `soc/`.
-The complete pin tables are in `socs/src/04_board_soc.md` and the CHM manual.
+The complete pin tables are in `docs/manual/src/04_board_soc.md` and the CHM manual.
 
 ## STM32F103 Z100 Mini
 

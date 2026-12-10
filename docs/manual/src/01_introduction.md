@@ -43,7 +43,7 @@ RTOS-SDK addresses the problem with three separations:
 | `products/` | Application entry points |
 | `scripts/` | sdk_build, west wrapper, menuconfig integration, validation |
 | `tools/` | stlink host tools and mkimg |
-| `socs/` | This manual and generated CHM |
+| `docs/` | Technical manual sources and generated CHM |
 | `west.yml` | Upstream provenance and branch revisions |
 
 ## 1.4 Supported targets

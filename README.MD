@@ -80,15 +80,15 @@ output/8051-stc89c52-none-stc89c52/firmware.hex
 | `products/` | application entry points |
 | `scripts/` | build, west, setup, validation |
 | `tools/` | stlink and mkimg |
-| `socs/` | technical manual and `RTOS-SDK.chm` |
+| `docs/` | technical manual, sources and `RTOS-SDK.chm` |
 
 ## Documentation
 
-The complete English manual is in `socs/RTOS-SDK.chm`. Its sources are under
-`socs/src/`; rebuild with:
+The complete English manual is in `docs/RTOS-SDK.chm`. Its sources are under
+`docs/manual/src/`; rebuild with:
 
 ```sh
-python3 socs/build_docs.py
+python3 docs/manual/build_docs.py
 ```
 
 The CHM covers architecture, build workflow, board/SoC pin maps, every driver
