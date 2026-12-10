@@ -4,7 +4,7 @@
 
 RTOS-SDK combines a Kconfig/CMake build system, a single-level west
 defconfig workflow, a portable device model, a SoC abstraction layer, four RTOS kernels,
-a POSIX-style compatibility layer, USB stacks, file systems, and a persistent
+a POSIX-compatible compatibility layer, USB stacks, file systems, and a persistent
 settings store.
 
 ## Features
@@ -13,7 +13,8 @@ settings store.
   (STM32F407ZGT6), STC89C51/STC89C52 (8051).
 * **Kernels**: FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread Nano, bare metal.
   The 8051 targets build the same four kernels; see the validation caveat below.
-* **POSIX layer**: threads, mutexes, semaphores, message queues, clock/delay.
+* **POSIX layer**: standard `pthread`, `sem`, `mq` and `clock` APIs, with
+  a small set of SDK kernel-lifecycle extensions.
 * **Drivers**: GPIO, LED, key, USART, SPI, I2C/24C02, SPI NOR flash (W25Q16/
   W25Q64), SDIO, nRF24L01+, FSMC LCD, XPT2046 touch, RTC, USB device controller.
 * **USB stacks**: CherryUSB CDC, TinyUSB CDC.

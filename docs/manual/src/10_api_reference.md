@@ -118,57 +118,81 @@ init_level)` creates the device instance, a `.device` pointer, and an initcall.
 
 ## 10.6 `posix.h`
 
-Threads:
+The public API uses the POSIX names and signatures for the supported subset.
+`pthread_t`, `pthread_mutex_t`, `sem_t` and `mqd_t` are opaque handles; the
+representation is implementation-defined.
+
+Threads and attributes:
 
 ```c
-int rtos_thread_create(rtos_thread_t *thread, const void *attr,
-                       void *(*start_routine)(void *), void *arg);
-int rtos_thread_join(rtos_thread_t thread, void **retval);
-int rtos_thread_detach(rtos_thread_t thread);
-void rtos_thread_exit(void *retval);
+int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
+                   void *(*start_routine)(void *), void *arg);
+int pthread_join(pthread_t thread, void **retval);
+int pthread_detach(pthread_t thread);
+void pthread_exit(void *retval);
+pthread_t pthread_self(void);
+int pthread_equal(pthread_t t1, pthread_t t2);
+
+int pthread_attr_init(pthread_attr_t *attr);
+int pthread_attr_destroy(pthread_attr_t *attr);
+int pthread_attr_setdetachstate(pthread_attr_t *attr, int detachstate);
+int pthread_attr_setstacksize(pthread_attr_t *attr, size_t stacksize);
+int pthread_attr_setschedparam(pthread_attr_t *attr,
+                               const struct sched_param *param);
 ```
 
 Mutexes:
 
 ```c
-int rtos_mutex_init(rtos_mutex_t *mutex, const void *attr);
-int rtos_mutex_destroy(rtos_mutex_t *mutex);
-int rtos_mutex_lock(rtos_mutex_t *mutex);
-int rtos_mutex_unlock(rtos_mutex_t *mutex);
+int pthread_mutex_init(pthread_mutex_t *mutex,
+                       const pthread_mutexattr_t *attr);
+int pthread_mutex_destroy(pthread_mutex_t *mutex);
+int pthread_mutex_lock(pthread_mutex_t *mutex);
+int pthread_mutex_trylock(pthread_mutex_t *mutex);
+int pthread_mutex_unlock(pthread_mutex_t *mutex);
+
+int pthread_mutexattr_init(pthread_mutexattr_t *attr);
+int pthread_mutexattr_settype(pthread_mutexattr_t *attr, int type);
 ```
 
 Semaphores:
 
 ```c
-int rtos_sem_init(rtos_sem_t *sem, int pshared, unsigned int value);
-int rtos_sem_destroy(rtos_sem_t *sem);
-int rtos_sem_wait(rtos_sem_t *sem);
-int rtos_sem_trywait(rtos_sem_t *sem);
-int rtos_sem_post(rtos_sem_t *sem);
+int sem_init(sem_t *sem, int pshared, unsigned int value);
+int sem_destroy(sem_t *sem);
+int sem_wait(sem_t *sem);
+int sem_trywait(sem_t *sem);
+int sem_post(sem_t *sem);
+int sem_getvalue(sem_t *sem, int *sval);
 ```
 
 Message queues:
 
 ```c
-rtos_mqd_t rtos_mq_open(const char *name, int oflag, ...);
-int rtos_mq_close(rtos_mqd_t mqdes);
-int rtos_mq_unlink(const char *name);
-int rtos_mq_send(rtos_mqd_t mqdes, const char *msg_ptr, size_t msg_len,
-                 unsigned int msg_prio);
-long rtos_mq_receive(rtos_mqd_t mqdes, char *msg_ptr, size_t msg_len,
-                     unsigned int *msg_prio);
+mqd_t mq_open(const char *name, int oflag, ...);
+int mq_close(mqd_t mqdes);
+int mq_unlink(const char *name);
+int mq_send(mqd_t mqdes, const char *msg_ptr, size_t msg_len,
+            unsigned int msg_prio);
+ssize_t mq_receive(mqd_t mqdes, char *msg_ptr, size_t msg_len,
+                   unsigned int *msg_prio);
+int mq_getattr(mqd_t mqdes, struct mq_attr *attr);
+int mq_setattr(mqd_t mqdes, const struct mq_attr *newattr,
+               struct mq_attr *oldattr);
 ```
 
 Clock and delay:
 
 ```c
-int rtos_clock_gettime(int clock_id, struct rtos_timespec *tp);
-int rtos_nanosleep(const struct rtos_timespec *req,
-                   struct rtos_timespec *rem);
-int rtos_usleep(unsigned int usec);
+int clock_gettime(clockid_t clock_id, struct timespec *tp);
+int clock_getres(clockid_t clock_id, struct timespec *res);
+int nanosleep(const struct timespec *req, struct timespec *rem);
+int usleep(useconds_t usec);
+unsigned int sleep(unsigned int seconds);
+int sched_yield(void);
 ```
 
-Kernel lifecycle:
+Kernel lifecycle (SDK extension, not POSIX):
 
 ```c
 void rtos_kernel_init(void);

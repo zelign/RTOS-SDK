@@ -31,28 +31,28 @@
 
 #ifdef CONFIG_POSIX
 
-static rtos_mutex_t demo_mutex;
-static rtos_sem_t demo_sem;
-static rtos_mqd_t demo_mq;
+static pthread_mutex_t demo_mutex;
+static sem_t demo_sem;
+static mqd_t demo_mq;
 
 static void *demo_thread(void *arg)
 {
-	struct rtos_timespec ts;
+	struct timespec ts;
 	unsigned int value = (unsigned int)(uintptr_t)arg;
 	char msg[CONFIG_POSIX_MQ_MSGSIZE] = "hello";
 	char rx[CONFIG_POSIX_MQ_MSGSIZE];
 
 	printf("[posix] worker %u started\n", value);
 
-	rtos_mutex_lock(&demo_mutex);
-	rtos_clock_gettime(RTOS_CLOCK_MONOTONIC, &ts);
+	pthread_mutex_lock(&demo_mutex);
+	clock_gettime(CLOCK_MONOTONIC, &ts);
 	printf("[posix] tick=%ds %dns\n", (int)ts.tv_sec, (int)ts.tv_nsec);
-	rtos_usleep(2 * 1000);
-	rtos_mutex_unlock(&demo_mutex);
+	usleep(2 * 1000);
+	pthread_mutex_unlock(&demo_mutex);
 
-	rtos_sem_post(&demo_sem);
-	if (rtos_mq_send(demo_mq, msg, sizeof(msg), 1) == 0) {
-		if (rtos_mq_receive(demo_mq, rx, sizeof(rx), NULL) > 0)
+	sem_post(&demo_sem);
+	if (mq_send(demo_mq, msg, sizeof(msg), 1) == 0) {
+		if (mq_receive(demo_mq, rx, sizeof(rx), NULL) > 0)
 			printf("[posix] mq echoed: %s\n", rx);
 	}
 
@@ -62,20 +62,20 @@ static void *demo_thread(void *arg)
 
 static int posix_demo(void)
 {
-	rtos_thread_t thread;
+	pthread_t thread;
 	void *ret = NULL;
 
-	rtos_mutex_init(&demo_mutex, NULL);
-	rtos_sem_init(&demo_sem, 0, 0);
-	demo_mq = rtos_mq_open("demo", 0);
+	pthread_mutex_init(&demo_mutex, NULL);
+	sem_init(&demo_sem, 0, 0);
+	demo_mq = mq_open("demo", 0);
 
-	if (rtos_thread_create(&thread, NULL, demo_thread, (void *)7) != 0) {
-		printf("[posix] rtos_thread_create failed\n");
+	if (pthread_create(&thread, NULL, demo_thread, (void *)7) != 0) {
+		printf("[posix] pthread_create failed\n");
 		return -1;
 	}
 
-	rtos_sem_wait(&demo_sem);
-	rtos_thread_join(thread, &ret);
+	sem_wait(&demo_sem);
+	pthread_join(thread, &ret);
 	printf("[posix] joined, result=%lu\n", (unsigned long)(uintptr_t)ret);
 	return 0;
 }

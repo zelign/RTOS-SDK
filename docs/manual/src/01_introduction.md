@@ -16,7 +16,7 @@ RTOS-SDK addresses the problem with three separations:
    FSMC, RTC, and USB register programming live behind `soc/include/soc.h`.
 3. **Application API vs. kernel implementation.** Threads, mutexes,
    semaphores, message queues, and time services are exposed through a single
-   POSIX-style API and implemented by one selected kernel port.
+   POSIX-compatible API and implemented by one selected kernel port.
 
 ## 1.2 Design goals
 

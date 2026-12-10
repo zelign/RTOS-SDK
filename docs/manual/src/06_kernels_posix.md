@@ -16,7 +16,7 @@ uC/OS-III use the official Weston Embedded ports for ARMv7-M, and RT-Thread uses
 its Cortex-M3 port. uC/CPU and uC/LIB are treated as libraries and live in
 `lib/uc_cpu` and `lib/uc_lib`.
 
-## 6.2 POSIX-style API
+## 6.2 POSIX-compatible API
 
 `lib/posix/include/posix.h` defines the unified interface. All functions use
 the `rtos_` prefix to avoid collisions with newlib's reserved POSIX types.
@@ -24,50 +24,50 @@ the `rtos_` prefix to avoid collisions with newlib's reserved POSIX types.
 ### Threads
 
 ```c
-rtos_thread_t thread;
-int rtos_thread_create(rtos_thread_t *thread, const void *attr,
+pthread_t thread;
+int pthread_create(pthread_t *thread, const void *attr,
                        void *(*start_routine)(void *), void *arg);
-int rtos_thread_join(rtos_thread_t thread, void **retval);
-int rtos_thread_detach(rtos_thread_t thread);
-void rtos_thread_exit(void *retval);
+int pthread_join(pthread_t thread, void **retval);
+int pthread_detach(pthread_t thread);
+void pthread_exit(void *retval);
 ```
 
 ### Mutexes
 
 ```c
-rtos_mutex_t mutex;
-int rtos_mutex_init(rtos_mutex_t *mutex, const void *attr);
-int rtos_mutex_lock(rtos_mutex_t *mutex);
-int rtos_mutex_unlock(rtos_mutex_t *mutex);
-int rtos_mutex_destroy(rtos_mutex_t *mutex);
+pthread_mutex_t mutex;
+int pthread_mutex_init(pthread_mutex_t *mutex, const void *attr);
+int pthread_mutex_lock(pthread_mutex_t *mutex);
+int pthread_mutex_unlock(pthread_mutex_t *mutex);
+int pthread_mutex_destroy(pthread_mutex_t *mutex);
 ```
 
 ### Semaphores
 
 ```c
-rtos_sem_t sem;
-int rtos_sem_init(rtos_sem_t *sem, int pshared, unsigned int value);
-int rtos_sem_wait(rtos_sem_t *sem);
-int rtos_sem_trywait(rtos_sem_t *sem);
-int rtos_sem_post(rtos_sem_t *sem);
-int rtos_sem_destroy(rtos_sem_t *sem);
+sem_t sem;
+int sem_init(sem_t *sem, int pshared, unsigned int value);
+int sem_wait(sem_t *sem);
+int sem_trywait(sem_t *sem);
+int sem_post(sem_t *sem);
+int sem_destroy(sem_t *sem);
 ```
 
 ### Message queues
 
 ```c
-rtos_mqd_t mq = rtos_mq_open("demo", 0);
-int rtos_mq_send(rtos_mqd_t mq, const char *msg, size_t len, unsigned prio);
-long rtos_mq_receive(rtos_mqd_t mq, char *msg, size_t len, unsigned *prio);
-int rtos_mq_close(rtos_mqd_t mq);
+mqd_t mq = mq_open("demo", 0);
+int mq_send(mqd_t mq, const char *msg, size_t len, unsigned prio);
+long mq_receive(mqd_t mq, char *msg, size_t len, unsigned *prio);
+int mq_close(mqd_t mq);
 ```
 
 ### Time
 
 ```c
-struct rtos_timespec ts;
-rtos_clock_gettime(RTOS_CLOCK_MONOTONIC, &ts);
-rtos_usleep(2000);
+struct timespec ts;
+clock_gettime(CLOCK_MONOTONIC, &ts);
+usleep(2000);
 ```
 
 ## 6.3 Kernel lifecycle
@@ -102,26 +102,26 @@ thread begins.
 ## 6.5 Application example
 
 ```c
-static rtos_mutex_t lock;
-static rtos_sem_t ready;
+static pthread_mutex_t lock;
+static sem_t ready;
 
 static void *worker(void *arg)
 {
-    rtos_mutex_lock(&lock);
-    rtos_usleep(2000);
-    rtos_mutex_unlock(&lock);
-    rtos_sem_post(&ready);
+    pthread_mutex_lock(&lock);
+    usleep(2000);
+    pthread_mutex_unlock(&lock);
+    sem_post(&ready);
     return NULL;
 }
 
 static int app(void)
 {
-    rtos_thread_t t;
-    rtos_mutex_init(&lock, NULL);
-    rtos_sem_init(&ready, 0, 0);
-    rtos_thread_create(&t, NULL, worker, NULL);
-    rtos_sem_wait(&ready);
-    rtos_thread_join(t, NULL);
+    pthread_t t;
+    pthread_mutex_init(&lock, NULL);
+    sem_init(&ready, 0, 0);
+    pthread_create(&t, NULL, worker, NULL);
+    sem_wait(&ready);
+    pthread_join(t, NULL);
     return 0;
 }
 

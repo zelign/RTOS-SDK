@@ -8,7 +8,7 @@ Version 0.3 — December 2026
 
 RTOS-SDK is a board- and kernel-neutral embedded software framework. It combines
 a Kconfig/CMake build system, a west-based command interface, a portable device
-model, a SoC abstraction layer, four RTOS kernels, a POSIX-style compatibility
+model, a SoC abstraction layer, four RTOS kernels, a POSIX-compatible compatibility
 layer, USB protocol stacks, file systems, and a persistent key-value store. The
 framework currently supports the STM32F103ZET6 Z100 Mini, the STM32F407ZGT6
 T100, and the STC89C51/STC89C52 8051 boards. The design isolates board pin data and SoC

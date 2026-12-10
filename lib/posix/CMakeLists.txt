@@ -14,7 +14,7 @@ else()
 	message(FATAL_ERROR "CONFIG_POSIX requires an RTOS kernel")
 endif()
 
-target_sources(${CUR_LIB} PRIVATE ${POSIX_PORT})
+target_sources(${CUR_LIB} PRIVATE ${POSIX_PORT} ${CMAKE_CURRENT_SOURCE_DIR}/posix_attr.c)
 target_include_directories(${CUR_LIB} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 target_link_libraries(${CUR_LIB}

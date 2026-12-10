@@ -63,25 +63,25 @@ static struct posix_thread *alloc_thread(void)
 	return NULL;
 }
 
-int rtos_thread_create(rtos_thread_t *thread, const void *attr,
+int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
 		   void *(*start_routine)(void *), void *arg)
 {
-	(void)attr;
 	struct posix_thread *t = alloc_thread();
 	if (!t || !start_routine)
 		return -1;
 	t->entry = start_routine;
 	t->arg = arg;
 	t->ret = NULL;
-	t->detached = 0;
+	t->detached = attr && attr->detachstate == PTHREAD_CREATE_DETACHED;
 	t->done = xSemaphoreCreateBinary();
 	if (!t->done) {
 		t->used = 0;
 		return -1;
 	}
+	size_t stack_bytes = (attr && attr->stacksize) ? attr->stacksize :
+			     CONFIG_POSIX_THREAD_STACK_SIZE;
 	BaseType_t rc = xTaskCreate(posix_task_entry, "posix",
-				    CONFIG_POSIX_THREAD_STACK_SIZE /
-					    sizeof(StackType_t),
+				    stack_bytes / sizeof(StackType_t),
 				    t, POSIX_PRIO, &t->task);
 	if (rc != pdPASS) {
 		vSemaphoreDelete(t->done);
@@ -92,7 +92,7 @@ int rtos_thread_create(rtos_thread_t *thread, const void *attr,
 	return 0;
 }
 
-int rtos_thread_join(rtos_thread_t thread, void **retval)
+int pthread_join(pthread_t thread, void **retval)
 {
 	if (!thread || !thread->used)
 		return -1;
@@ -105,7 +105,7 @@ int rtos_thread_join(rtos_thread_t thread, void **retval)
 	return 0;
 }
 
-int rtos_thread_detach(rtos_thread_t thread)
+int pthread_detach(pthread_t thread)
 {
 	if (!thread || !thread->used)
 		return -1;
@@ -113,7 +113,7 @@ int rtos_thread_detach(rtos_thread_t thread)
 	return 0;
 }
 
-void rtos_thread_exit(void *retval)
+void pthread_exit(void *retval)
 {
 	(void)retval;
 	vTaskDelete(NULL);
@@ -121,7 +121,7 @@ void rtos_thread_exit(void *retval)
 		;
 }
 
-int rtos_mutex_init(rtos_mutex_t *mutex, const void *attr)
+int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr)
 {
 	(void)attr;
 	if (!mutex)
@@ -141,7 +141,7 @@ int rtos_mutex_init(rtos_mutex_t *mutex, const void *attr)
 	return -1;
 }
 
-int rtos_mutex_destroy(rtos_mutex_t *mutex)
+int pthread_mutex_destroy(pthread_mutex_t *mutex)
 {
 	if (!mutex || !*mutex)
 		return -1;
@@ -151,21 +151,21 @@ int rtos_mutex_destroy(rtos_mutex_t *mutex)
 	return 0;
 }
 
-int rtos_mutex_lock(rtos_mutex_t *mutex)
+int pthread_mutex_lock(pthread_mutex_t *mutex)
 {
 	if (!mutex || !*mutex)
 		return -1;
 	return xSemaphoreTake((*mutex)->handle, portMAX_DELAY) == pdPASS ? 0 : -1;
 }
 
-int rtos_mutex_unlock(rtos_mutex_t *mutex)
+int pthread_mutex_unlock(pthread_mutex_t *mutex)
 {
 	if (!mutex || !*mutex)
 		return -1;
 	return xSemaphoreGive((*mutex)->handle) == pdPASS ? 0 : -1;
 }
 
-int rtos_sem_init(rtos_sem_t *sem, int pshared, unsigned int value)
+int sem_init(sem_t *sem, int pshared, unsigned int value)
 {
 	(void)pshared;
 	if (!sem)
@@ -185,7 +185,7 @@ int rtos_sem_init(rtos_sem_t *sem, int pshared, unsigned int value)
 	return -1;
 }
 
-int rtos_sem_destroy(rtos_sem_t *sem)
+int sem_destroy(sem_t *sem)
 {
 	if (!sem || !*sem)
 		return -1;
@@ -195,28 +195,28 @@ int rtos_sem_destroy(rtos_sem_t *sem)
 	return 0;
 }
 
-int rtos_sem_wait(rtos_sem_t *sem)
+int sem_wait(sem_t *sem)
 {
 	if (!sem || !*sem)
 		return -1;
 	return xSemaphoreTake((*sem)->handle, portMAX_DELAY) == pdPASS ? 0 : -1;
 }
 
-int rtos_sem_trywait(rtos_sem_t *sem)
+int sem_trywait(sem_t *sem)
 {
 	if (!sem || !*sem)
 		return -1;
 	return xSemaphoreTake((*sem)->handle, 0) == pdPASS ? 0 : -1;
 }
 
-int rtos_sem_post(rtos_sem_t *sem)
+int sem_post(sem_t *sem)
 {
 	if (!sem || !*sem)
 		return -1;
 	return xSemaphoreGive((*sem)->handle) == pdPASS ? 0 : -1;
 }
 
-rtos_mqd_t rtos_mq_open(const char *name, int oflag, ...)
+mqd_t mq_open(const char *name, int oflag, ...)
 {
 	(void)name;
 	(void)oflag;
@@ -235,7 +235,7 @@ rtos_mqd_t rtos_mq_open(const char *name, int oflag, ...)
 	return NULL;
 }
 
-int rtos_mq_close(rtos_mqd_t mqdes)
+int mq_close(mqd_t mqdes)
 {
 	if (!mqdes)
 		return -1;
@@ -244,13 +244,13 @@ int rtos_mq_close(rtos_mqd_t mqdes)
 	return 0;
 }
 
-int rtos_mq_unlink(const char *name)
+int mq_unlink(const char *name)
 {
 	(void)name;
 	return 0;
 }
 
-int rtos_mq_send(rtos_mqd_t mqdes, const char *msg_ptr, size_t msg_len,
+int mq_send(mqd_t mqdes, const char *msg_ptr, size_t msg_len,
 	    unsigned int msg_prio)
 {
 	(void)msg_prio;
@@ -261,7 +261,7 @@ int rtos_mq_send(rtos_mqd_t mqdes, const char *msg_ptr, size_t msg_len,
 	return xQueueSend(mqdes->handle, msg_ptr, portMAX_DELAY) == pdPASS ? 0 : -1;
 }
 
-long rtos_mq_receive(rtos_mqd_t mqdes, char *msg_ptr, size_t msg_len,
+ssize_t mq_receive(mqd_t mqdes, char *msg_ptr, size_t msg_len,
 		unsigned int *msg_prio)
 {
 	(void)msg_prio;
@@ -274,19 +274,19 @@ long rtos_mq_receive(rtos_mqd_t mqdes, char *msg_ptr, size_t msg_len,
 		       -1;
 }
 
-int rtos_clock_gettime(int clock_id, struct rtos_timespec *tp)
+int clock_gettime(clockid_t clock_id, struct timespec *tp)
 {
 	(void)clock_id;
 	if (!tp)
 		return -1;
 	uint64_t ticks = (uint64_t)xTaskGetTickCount();
 	uint64_t ms = ticks * 1000U / CONFIG_RTOS_TICK_HZ;
-	tp->tv_sec = (posix_time_t)(ms / 1000U);
+	tp->tv_sec = (time_t)(ms / 1000U);
 	tp->tv_nsec = (long)((ms % 1000U) * 1000000U);
 	return 0;
 }
 
-int rtos_nanosleep(const struct rtos_timespec *req, struct rtos_timespec *rem)
+int nanosleep(const struct timespec *req, struct timespec *rem)
 {
 	(void)rem;
 	if (!req)
@@ -300,7 +300,7 @@ int rtos_nanosleep(const struct rtos_timespec *req, struct rtos_timespec *rem)
 	return 0;
 }
 
-int rtos_usleep(unsigned int usec)
+int usleep(useconds_t usec)
 {
 	TickType_t ticks = pdMS_TO_TICKS(usec / 1000U);
 	if (ticks == 0 && usec > 0)
@@ -335,4 +335,53 @@ void rtos_kernel_run(int (*entry)(void))
 	vTaskStartScheduler();
 	for (;;)
 		;
+}
+
+pthread_t pthread_self(void)
+{
+	TaskHandle_t cur = xTaskGetCurrentTaskHandle();
+	for (size_t i = 0; i < CONFIG_POSIX_MAX_THREADS; i++) {
+		if (threads[i].used && threads[i].task == cur)
+			return &threads[i];
+	}
+	return NULL;
+}
+
+int pthread_mutex_trylock(pthread_mutex_t *mutex)
+{
+	if (!mutex || !*mutex)
+		return -1;
+	return xSemaphoreTake((*mutex)->handle, 0) == pdPASS ? 0 : -1;
+}
+
+int sem_getvalue(sem_t *sem, int *sval)
+{
+	if (!sem || !*sem || !sval)
+		return -1;
+	*sval = (int)uxSemaphoreGetCount((*sem)->handle);
+	return 0;
+}
+
+int sched_yield(void)
+{
+	taskYIELD();
+	return 0;
+}
+
+int mq_getattr(mqd_t mqdes, struct mq_attr *attr)
+{
+	if (!mqdes || !attr)
+		return -1;
+	attr->mq_flags = 0;
+	attr->mq_maxmsg = CONFIG_POSIX_MQ_MAXMSG;
+	attr->mq_msgsize = CONFIG_POSIX_MQ_MSGSIZE;
+	attr->mq_curmsgs = (long)uxQueueMessagesWaiting(mqdes->handle);
+	return 0;
+}
+
+int mq_setattr(mqd_t mqdes, const struct mq_attr *newattr,
+	       struct mq_attr *oldattr)
+{
+	(void)newattr;
+	return mq_getattr(mqdes, oldattr);
 }

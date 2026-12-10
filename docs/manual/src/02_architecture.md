@@ -71,7 +71,7 @@ rtos_kernel_run(application_entry);
 
 `rtos_kernel_run()` creates a kernel thread that executes
 `application_entry()` after the scheduler has started. The application can
-create further threads with `rtos_thread_create()`.
+create further threads with `pthread_create()`.
 
 ![Kernel layer](figures/kernel_layer.png)
 
