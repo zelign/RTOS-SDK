@@ -29,9 +29,8 @@ int main(void)
 #if defined(CONFIG_POSIX)
 	{
 		pthread_t thread;
-		rtos_kernel_init();
 		pthread_create(&thread, NULL, app_thread, NULL);
-		rtos_kernel_run(NULL);
+		pthread_exit(NULL);
 	}
 #else
 	for (;;) {

@@ -68,9 +68,25 @@ static struct posix_thread *alloc_thread(void)
 	return NULL;
 }
 
+static int kernel_ready;
+
+static void kernel_init_once(void)
+{
+	if (kernel_ready)
+		return;
+	CPU_Init();
+	OS_ERR err;
+	OSInit(&err);
+#if !defined(__SDCC)
+	OS_CPU_SysTickInitFreq((CPU_INT32U)SystemCoreClock);
+#endif
+	kernel_ready = 1;
+}
+
 int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
 		   void *(*start_routine)(void *), void *arg)
 {
+	kernel_init_once();
 	struct posix_thread *t = alloc_thread();
 	if (!t || !start_routine)
 		return -1;
@@ -126,6 +142,12 @@ int pthread_detach(pthread_t thread)
 void pthread_exit(void *retval)
 {
 	(void)retval;
+	if (pthread_self() == NULL) {
+		OS_ERR err;
+		OSStart(&err);
+		for (;;)
+			;
+	}
 	OS_ERR err;
 	OSTaskDel(0, &err);
 	for (;;)
@@ -364,40 +386,6 @@ int usleep(useconds_t usec)
 	OS_ERR err;
 	OSTimeDly(ticks, OS_OPT_TIME_DLY, &err);
 	return 0;
-}
-
-static int (*posix_main_entry)(void);
-
-static void posix_main_task(void *arg)
-{
-#if !defined(__SDCC)
-	OS_CPU_SysTickInitFreq((CPU_INT32U)SystemCoreClock);
-#endif
-	(void)arg;
-	posix_main_entry();
-	OS_ERR err;
-	OSTaskDel(0, &err);
-}
-
-void rtos_kernel_init(void)
-{
-	CPU_Init();
-	OS_ERR err;
-	OSInit(&err);
-}
-
-void rtos_kernel_run(int (*entry)(void))
-{
-	static OS_TCB tcb;
-	static CPU_STK stack[POSIX_STACK_WORDS];
-	OS_ERR err;
-	posix_main_entry = entry;
-	OSTaskCreate(&tcb, "main", posix_main_task, NULL,
-		     POSIX_TASK_PRIO_BASE - 1u, stack, POSIX_STACK_WORDS / 10u,
-		     POSIX_STACK_WORDS, 0, 0, NULL, OS_OPT_TASK_STK_CHK, &err);
-	OSStart(&err);
-	for (;;)
-		;
 }
 
 pthread_t pthread_self(void)

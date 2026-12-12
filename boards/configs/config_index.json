@@ -95,11 +95,35 @@
     "product": "z100mini",
     "soc": "stm32f4"
   },
-  "arm_f407zgt6_stm32f4_freertos_defconfig": {
-    "defconfig": "arm_f407zgt6_stm32f4_freertos_defconfig",
+  "arm_f407t100_stm32f4_none_defconfig": {
+    "defconfig": "arm_f407t100_stm32f4_none_defconfig",
     "arch": "arm",
-    "board": "f407zgt6",
-    "kernel": "freertos",
+    "board": "f407t100",
+    "kernel": "none",
+    "product": "z100mini",
+    "soc": "stm32f4"
+  },
+  "arm_f407t100_stm32f4_rtthread_defconfig": {
+    "defconfig": "arm_f407t100_stm32f4_rtthread_defconfig",
+    "arch": "arm",
+    "board": "f407t100",
+    "kernel": "rtthread",
+    "product": "z100mini",
+    "soc": "stm32f4"
+  },
+  "arm_f407t100_stm32f4_ucos2_defconfig": {
+    "defconfig": "arm_f407t100_stm32f4_ucos2_defconfig",
+    "arch": "arm",
+    "board": "f407t100",
+    "kernel": "ucos2",
+    "product": "z100mini",
+    "soc": "stm32f4"
+  },
+  "arm_f407t100_stm32f4_ucos3_defconfig": {
+    "defconfig": "arm_f407t100_stm32f4_ucos3_defconfig",
+    "arch": "arm",
+    "board": "f407t100",
+    "kernel": "ucos3",
     "product": "z100mini",
     "soc": "stm32f4"
   }

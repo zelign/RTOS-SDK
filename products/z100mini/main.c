@@ -80,6 +80,13 @@ static int posix_demo(void)
 	return 0;
 }
 
+static void *demo_bootstrap(void *arg)
+{
+	(void)arg;
+	posix_demo();
+	return NULL;
+}
+
 #endif /* CONFIG_POSIX */
 
 static void library_probe(void)
@@ -116,8 +123,11 @@ int main(void)
 	library_probe();
 
 #ifdef CONFIG_POSIX
-	rtos_kernel_init();
-	rtos_kernel_run(posix_demo);
+	{
+		pthread_t bootstrap;
+		pthread_create(&bootstrap, NULL, demo_bootstrap, NULL);
+		pthread_exit(NULL);
+	}
 #else
 	printf("[bare] no kernel selected, idle loop\n");
 	while (1) {

@@ -109,13 +109,16 @@ Examples:
 * `arm_f103z100mini_stm32f1_ucos3_defconfig`
 * `arm_f103z100mini_stm32f1_rtthread_defconfig`
 * `arm_f407t100_stm32f4_freertos_defconfig`
-* `arm_f407zgt6_stm32f4_freertos_defconfig`
 * `8051_stc89c51_stc89c51_none_defconfig`
 * `8051_stc89c52_stc89c52_none_defconfig`
 * `8051_stc89c52_stc89c52_freertos_defconfig`
 * `8051_stc89c52_stc89c52_ucos2_defconfig`
 * `8051_stc89c52_stc89c52_ucos3_defconfig`
 * `8051_stc89c52_stc89c52_rtthread_defconfig`
+
+Every ARM defconfig enables all supported drivers and selects littlefs as the
+default library component. The 8051 defconfigs are board-only/kernel builds
+because the 8051 product does not compile the ARM driver set.
 
 ## 3.5 Build output
 

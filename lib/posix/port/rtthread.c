@@ -64,9 +64,23 @@ static struct posix_thread *alloc_thread(void)
 	return NULL;
 }
 
+static int kernel_ready;
+
+static void kernel_init_once(void)
+{
+	if (kernel_ready)
+		return;
+	rt_hw_board_init();
+	rt_system_timer_init();
+	rt_system_scheduler_init();
+	rt_hw_systick_init();
+	kernel_ready = 1;
+}
+
 int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
 		   void *(*start_routine)(void *), void *arg)
 {
+	kernel_init_once();
 	struct posix_thread *t = alloc_thread();
 	if (!t || !start_routine)
 		return -1;
@@ -117,6 +131,11 @@ int pthread_detach(pthread_t thread)
 void pthread_exit(void *retval)
 {
 	(void)retval;
+	if (pthread_self() == NULL) {
+		rt_system_scheduler_start();
+		for (;;)
+			;
+	}
 	rt_thread_delete(rt_thread_self());
 	for (;;)
 		;
@@ -309,33 +328,6 @@ int usleep(useconds_t usec)
 {
 	rt_thread_mdelay(usec / 1000u);
 	return 0;
-}
-
-static void posix_main_task(void *arg)
-{
-	rt_hw_systick_init();
-	int (*entry)(void) = arg;
-	entry();
-	rt_thread_delete(rt_thread_self());
-}
-
-void rtos_kernel_init(void)
-{
-	rt_hw_board_init();
-	rt_system_timer_init();
-	rt_system_scheduler_init();
-}
-
-void rtos_kernel_run(int (*entry)(void))
-{
-	rt_thread_t main_thread = rt_thread_create(
-		"main", posix_main_task, (void *)entry,
-		RT_MAIN_THREAD_STACK_SIZE, RT_MAIN_THREAD_PRIORITY, 10);
-	if (main_thread)
-		rt_thread_startup(main_thread);
-	rt_system_scheduler_start();
-	for (;;)
-		;
 }
 
 pthread_t pthread_self(void)

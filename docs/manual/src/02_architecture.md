@@ -27,8 +27,9 @@ The reset vector executes the architecture startup file:
 
 Board clock initialization is a `BOOT_INIT_1` callback. Device initialization
 is performed by the device model at the level declared in `DEVICE_DEFINE()`.
-The application then calls `rtos_kernel_init()` and `rtos_kernel_run(entry)`.
-The kernel starts the scheduler, and `entry` runs as a kernel thread.
+The application creates its initial thread with `pthread_create()` and calls
+`pthread_exit(NULL)` from `main()`. The POSIX port lazily initializes the
+selected kernel and starts its scheduler from that standard POSIX call.
 
 ![Boot flow](figures/boot_flow.png)
 
@@ -65,13 +66,14 @@ The application uses `posix.h` for threads and synchronization. Only one kernel
 port is compiled. The sequence is:
 
 ```c
-rtos_kernel_init();
-rtos_kernel_run(application_entry);
+pthread_t thread;
+pthread_create(&thread, NULL, application_entry, NULL);
+pthread_exit(NULL);   /* the POSIX port starts the scheduler */
 ```
 
-`rtos_kernel_run()` creates a kernel thread that executes
-`application_entry()` after the scheduler has started. The application can
-create further threads with `pthread_create()`.
+The initial thread executes `application_entry()` after the scheduler starts.
+Further threads and synchronization use only `pthread_*`, `sem_*`, `mq_*` and
+`clock_*` calls.
 
 ![Kernel layer](figures/kernel_layer.png)
 

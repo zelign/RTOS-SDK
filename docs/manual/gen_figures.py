@@ -74,10 +74,10 @@ def arch():
 
 def boot():
     im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
-    title(d, "Figure 2. Boot and scheduler-start flow", "Reset executes board clock setup, device initcalls and then enters the application main().")
+    title(d, "Figure 2. Boot and scheduler-start flow", "The initial POSIX thread is created before main exits; pthread_exit starts the kernel scheduler.")
     steps = [("Reset vector", 70), ("Copy .data\nzero .bss", 210), ("board clock\n(BOOT_INIT_1)", 350),
              ("device initcalls\n(BOOT_INIT_2/3)", 490), ("main()", 630), ("app_init()", 770),
-             ("rtos_kernel_init()", 910), ("rtos_kernel_run(entry)", 1050), ("scheduler +\napplication", 1190)]
+             ("pthread_create()", 910), ("pthread_exit(NULL)", 1050), ("scheduler +\napplication", 1190)]
     for text, x in steps:
         box(d, (x, 330, x + 120, 470), text, BLUE, BLUE_B, 19)
     for i in range(len(steps) - 1):

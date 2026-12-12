@@ -59,4 +59,4 @@ RTOS-SDK addresses the problem with three separations:
 The framework provides a single `struct device` contract, a board-owned
 configuration record for every driver, a SoC-level hardware abstraction, a
 kernel-neutral POSIX API, a single-level defconfig `west config` selector, a
-west-driven build/flash workflow, and a 24-entry build validation matrix.
+west-driven build/flash workflow, and a 16-entry build validation matrix.

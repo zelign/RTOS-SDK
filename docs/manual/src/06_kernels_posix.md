@@ -70,23 +70,39 @@ clock_gettime(CLOCK_MONOTONIC, &ts);
 usleep(2000);
 ```
 
-## 6.3 Kernel lifecycle
+## 6.3 POSIX-only kernel startup
+
+There is no public `rtos_*` lifecycle API. The kernel is initialized lazily by
+the POSIX port on the first `pthread_create()`. After creating the initial
+application thread, `main()` calls the standard `pthread_exit(NULL)`; the POSIX
+port starts the kernel scheduler from that call. All subsequent thread creation
+and synchronization use standard POSIX calls.
 
 ```c
-void rtos_kernel_init(void);
-void rtos_kernel_run(int (*entry)(void));
+static void *application_entry(void *arg)
+{
+    for (;;)
+        usleep(1000);
+    return NULL;
+}
+
+int main(void)
+{
+    app_init();
+    pthread_t thread;
+    pthread_create(&thread, NULL, application_entry, NULL);
+    pthread_exit(NULL);   /* scheduler starts here; does not return */
+}
 ```
 
-`rtos_kernel_init()` performs kernel-specific initialization:
-
-* FreeRTOS: no-op (the scheduler is started by `rtos_kernel_run`).
-* uC/OS-II: `OSInit()`.
-* uC/OS-III: `CPU_Init()` and `OSInit()`.
-* RT-Thread: board init, timer init, scheduler init.
-
-`rtos_kernel_run()` creates a kernel thread for `entry()` and starts the
-scheduler. The SysTick/DWT time base is initialized before the application
-thread begins.
+* FreeRTOS: `vTaskStartScheduler()` is called from `pthread_exit()` in the
+  initial (non-task) context.
+* uC/OS-II: `OSInit()` is lazy-initialized; `OSStart()` is called from
+  `pthread_exit()`.
+* uC/OS-III: `CPU_Init()`/`OSInit()` are lazy; `OSStart()` is called from
+  `pthread_exit()`.
+* RT-Thread: board/timer/scheduler initialization is lazy;
+  `rt_system_scheduler_start()` is called from `pthread_exit()`.
 
 ## 6.4 Port mapping
 
@@ -128,8 +144,9 @@ static int app(void)
 int main(void)
 {
     app_init();
-    rtos_kernel_init();
-    rtos_kernel_run(app);
+    pthread_t bootstrap;
+    pthread_create(&bootstrap, NULL, (void *(*)(void *))app, NULL);
+    pthread_exit(NULL);   /* start the scheduler through the POSIX layer */
 }
 ```
 

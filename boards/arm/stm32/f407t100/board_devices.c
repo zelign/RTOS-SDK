@@ -55,6 +55,7 @@ static const struct sdio_config sdio_cfg BOARD_CFG_UNUSED = {
 	BOARD_SDIO_CK_PORT, BOARD_SDIO_CK_PIN,
 	BOARD_SDIO_CMD_PORT, BOARD_SDIO_CMD_PIN, BOARD_SDIO_AF
 };
+static struct sdio_data sd0_data BOARD_CFG_UNUSED;
 static const struct nrf24_config nrf_cfg BOARD_CFG_UNUSED = {
 	"spi1", BOARD_NRF_CS_PORT, BOARD_NRF_CS_PIN,
 	BOARD_NRF_CE_PORT, BOARD_NRF_CE_PIN,
@@ -112,10 +113,10 @@ DEVICE_DEFINE(uart1, "uart1", uart_device_init, &uart1_cfg, NULL, &uart_api, DEV
 DEVICE_DEFINE(spi1, "spi1", spi_device_init, &spi1_cfg, NULL, &spi_api, DEVICE_INIT_PRE_KERNEL);
 #endif
 #if defined(CONFIG_FLASH)
-DEVICE_DEFINE(w25q16, "w25q16", flash_device_init, &flash_cfg, NULL, &flash_api, DEVICE_INIT_PRE_KERNEL);
+DEVICE_DEFINE(w25q16, "w25q16", flash_device_init, &flash_cfg, NULL, &flash_api, DEVICE_INIT_POST_KERNEL);
 #endif
 #if defined(CONFIG_FLASH)
-DEVICE_DEFINE(w25q16_block, "flash0", flash_device_init, &flash_cfg, NULL, &flash_block_api, DEVICE_INIT_PRE_KERNEL);
+DEVICE_DEFINE(w25q16_block, "flash0", flash_device_init, &flash_cfg, NULL, &flash_block_api, DEVICE_INIT_POST_KERNEL);
 #endif
 #if defined(CONFIG_I2C)
 DEVICE_DEFINE(i2c1, "i2c1", i2c_device_init, &i2c_cfg, NULL, &i2c_api, DEVICE_INIT_PRE_KERNEL);
@@ -124,7 +125,7 @@ DEVICE_DEFINE(i2c1, "i2c1", i2c_device_init, &i2c_cfg, NULL, &i2c_api, DEVICE_IN
 DEVICE_DEFINE(eeprom, "eeprom", eeprom_device_init, &eeprom_cfg, NULL, NULL, DEVICE_INIT_POST_KERNEL);
 #endif
 #if defined(CONFIG_SDIO)
-DEVICE_DEFINE(sd0, "sd0", sdio_device_init, &sdio_cfg, NULL, &sdio_block_api, DEVICE_INIT_POST_KERNEL);
+DEVICE_DEFINE(sd0, "sd0", sdio_device_init, &sdio_cfg, &sd0_data, &sdio_block_api, DEVICE_INIT_POST_KERNEL);
 #endif
 #if defined(CONFIG_NRF24L01)
 DEVICE_DEFINE(nrf24, "nrf24", nrf24_device_init, &nrf_cfg, NULL, &nrf24_api, DEVICE_INIT_POST_KERNEL);

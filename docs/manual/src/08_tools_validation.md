@@ -46,10 +46,10 @@ minimum. It is useful for preparing SD-card or SPI-flash file-system images.
 | --- | --- |
 | Kernel | FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread Nano (ARM and 8051) |
 | Board | F103 Z100 Mini (bare metal + four kernels), F407 T100, F407ZGT6, STC89C51, STC89C52 |
-| Components | every build enables all drivers plus USB (CherryUSB CDC), FatFs, FlashDB KVDB/TSDB, settings, nanoprintf, POSIX and the POSIX CLI where the kernel allows |
+| Components | every ARM build enables all drivers plus littlefs as the default library component; 8051 builds are board-only/kernel builds |
 
 The matrix has one `arch_board_soc_kernel` entry per board/kernel pair and
-currently has 13 entries; all pass compilation/linking. The summary is
+currently has 16 entries; all pass compilation/linking. The summary is
 regenerated at `output/validation/summary.md`.
 
 ## 8.4 Validation limits

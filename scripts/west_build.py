@@ -37,6 +37,11 @@ def main() -> int:
     defconfig = read_value("defconfig")
     config = read_value("config")
     if defconfig:
+        if not (SDK_DIR / "boards" / "configs" / defconfig).exists():
+            print(f"saved defconfig not found: {defconfig}", file=sys.stderr)
+            print("run `west config` to select a current configuration.",
+                  file=sys.stderr)
+            return 2
         cmd = [sys.executable, str(SDK_DIR / "scripts" / "sdk_build.py"),
                "--defconfig", defconfig]
     elif config and Path(config).exists():

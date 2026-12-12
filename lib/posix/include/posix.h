@@ -99,10 +99,6 @@ typedef struct {
 	int type;
 } pthread_mutexattr_t;
 
-/* Kernel lifecycle (not a POSIX API). */
-void rtos_kernel_init(void);
-void rtos_kernel_run(int (*entry)(void));
-
 /* ---- pthread.h --------------------------------------------------------- */
 int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
 		   void *(*start_routine)(void *), void *arg);

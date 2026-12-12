@@ -116,6 +116,12 @@ int pthread_detach(pthread_t thread)
 void pthread_exit(void *retval)
 {
 	(void)retval;
+	if (pthread_self() == NULL) {
+		/* POSIX main thread exits: start the embedded scheduler. */
+		vTaskStartScheduler();
+		for (;;)
+			;
+	}
 	vTaskDelete(NULL);
 	for (;;)
 		;
@@ -307,35 +313,6 @@ int usleep(useconds_t usec)
 		ticks = 1;
 	vTaskDelay(ticks);
 	return 0;
-}
-
-static int main_entry(void)
-{
-	return 0;
-}
-
-static int (*posix_main_entry)(void);
-
-static void posix_main_task(void *arg)
-{
-	(void)arg;
-	posix_main_entry();
-	vTaskDelete(NULL);
-}
-
-void rtos_kernel_init(void)
-{
-}
-
-void rtos_kernel_run(int (*entry)(void))
-{
-	posix_main_entry = entry ? entry : main_entry;
-	xTaskCreate(posix_main_task, "main",
-		    CONFIG_POSIX_THREAD_STACK_SIZE / sizeof(StackType_t),
-		    NULL, POSIX_PRIO + 1U, NULL);
-	vTaskStartScheduler();
-	for (;;)
-		;
 }
 
 pthread_t pthread_self(void)

@@ -43,8 +43,8 @@ records and SoC conditionals instead.
 1. Add the kernel sources under `kernel/<name>/`.
 2. Implement `lib/posix/port/<name>.c`:
 
-   * `rtos_kernel_init()`
-   * `rtos_kernel_run()`
+   * lazy kernel initialization on the first `pthread_create()`
+   * scheduler start from `pthread_exit()` in the initial context
    * thread, mutex, semaphore, message queue, clock and delay functions
 3. Add a Kconfig choice and CMake target.
 4. Provide a board-specific configuration header if required.

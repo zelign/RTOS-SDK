@@ -35,7 +35,7 @@ struct uart_api {
 
 struct spi_api {
 	int (*init)(const struct device *dev, uint32_t prescaler);
-	uint8_t (*transfer)(const struct device *dev, uint8_t tx);
+	int (*transfer)(const struct device *dev, uint8_t tx, uint8_t *rx);
 };
 
 struct i2c_api {
@@ -56,8 +56,8 @@ struct flash_api {
 };
 
 struct block_api {
-	uint32_t block_size;
-	uint32_t block_count;
+	int (*get_geometry)(const struct device *dev, uint32_t *block_size,
+			    uint32_t *block_count);
 	int (*read)(const struct device *dev, uint32_t block, void *buf,
 		    uint32_t count);
 	int (*write)(const struct device *dev, uint32_t block,

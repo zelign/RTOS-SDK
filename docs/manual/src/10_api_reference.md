@@ -187,13 +187,6 @@ unsigned int sleep(unsigned int seconds);
 int sched_yield(void);
 ```
 
-Kernel lifecycle (SDK extension, not POSIX):
-
-```c
-void rtos_kernel_init(void);
-void rtos_kernel_run(int (*entry)(void));
-```
-
 ## 10.7 `fs.h`
 
 ```c

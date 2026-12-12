@@ -20,3 +20,14 @@ consumed by `scripts/sdk_build.py`.  Predefined configurations remain in
 
 Third-party code is vendored in `soc/`, `lib/`, and `kernel/`; `west.yml`
 records the upstream branch for every component.
+
+## Defconfig naming and defaults
+
+Defconfig names follow:
+
+```
+<arch>_<board>_<soc>_<kernel>_defconfig
+```
+
+Every ARM defconfig enables all supported drivers and selects littlefs as the
+default library component. The 8051 defconfigs are board-only/kernel builds.
