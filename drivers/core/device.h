@@ -71,6 +71,7 @@ struct device {
 
 int device_init(const struct device *dev);
 int device_init_all(void);
+const struct device *device_at(size_t index);
 const struct device *device_get_binding(const char *name);
 int device_is_ready(const struct device *dev);
 int device_get_init_result(const struct device *dev);

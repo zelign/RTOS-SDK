@@ -6,7 +6,7 @@
 #include "fal_def.h"
 #include <string.h>
 
-#define SDK_FAL_SIZE (32U * 1024U)
+#define SDK_FAL_SIZE (8U * 1024U)
 #define SDK_FAL_BLOCK 4096U
 
 static uint8_t ram_flash[SDK_FAL_SIZE];

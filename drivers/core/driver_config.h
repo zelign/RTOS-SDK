@@ -48,6 +48,7 @@ struct spi_config {
 	uint8_t mosi_pin;
 	uint8_t mosi_af;
 	uint32_t prescaler;
+	uint32_t clock_hz;
 };
 
 struct flash_config {
@@ -129,6 +130,16 @@ struct rtc_config {
 
 struct usb_dc_config {
 	const void *base;
+};
+
+struct wwdg_config {
+	const void *base;
+	uint32_t pclk_hz;
+};
+
+struct adc_config {
+	const void *base;
+	uint32_t pclk_hz;
 };
 
 #endif /* __DRIVER_CONFIG_H__ */

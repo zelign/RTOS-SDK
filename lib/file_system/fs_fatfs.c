@@ -68,6 +68,8 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
 
 int fs_mount_default(void)
 {
+	if (fs_block_count() == 0U)
+		return -1;
 	FRESULT res = f_mount(&fatfs, "", 1);
 	if (res == FR_NO_FILESYSTEM) {
 		res = f_mkfs("", NULL, work, sizeof(work));

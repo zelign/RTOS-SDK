@@ -2,6 +2,7 @@
  * F407 T100 device instances.
  * SPDX-License-Identifier: MIT
  */
+#include "autoconfig.h"
 #include "device.h"
 #include "driver_config.h"
 #include "board_cfg.h"
@@ -17,6 +18,8 @@
 #include "touch.h"
 #include "rtc.h"
 #include "usb_dc.h"
+#include "wwdg.h"
+#include "adc.h"
 #include "soc.h"
 
 #include "gpio.h"
@@ -30,12 +33,12 @@ static const struct key_config key_up_cfg BOARD_CFG_UNUSED = { BOARD_KEY_UP_PORT
 static const struct uart_config uart1_cfg BOARD_CFG_UNUSED = {
 	BOARD_UART1, BOARD_UART1_TX_PORT, BOARD_UART1_TX_PIN, BOARD_UART1_TX_AF,
 	BOARD_UART1_RX_PORT, BOARD_UART1_RX_PIN, BOARD_UART1_RX_AF,
-	BOARD_PCLK2_HZ, 115200
+	BOARD_PCLK2_HZ, 0
 };
 static const struct spi_config spi1_cfg BOARD_CFG_UNUSED = {
 	BOARD_SPI1, BOARD_SPI1_SCK_PORT, BOARD_SPI1_SCK_PIN, BOARD_SPI1_SCK_AF,
 	BOARD_SPI1_MISO_PORT, BOARD_SPI1_MISO_PIN, BOARD_SPI1_MISO_AF,
-	BOARD_SPI1_MOSI_PORT, BOARD_SPI1_MOSI_PIN, BOARD_SPI1_MOSI_AF, 4
+	BOARD_SPI1_MOSI_PORT, BOARD_SPI1_MOSI_PIN, BOARD_SPI1_MOSI_AF, 4, BOARD_PCLK2_HZ
 };
 static const struct flash_config flash_cfg BOARD_CFG_UNUSED = {
 	"spi1", BOARD_FLASH_CS_PORT, BOARD_FLASH_CS_PIN,
@@ -90,6 +93,8 @@ static const struct lcd_config lcd_cfg BOARD_CFG_UNUSED = {
 };
 static const struct rtc_config rtc_cfg BOARD_CFG_UNUSED = { RTC };
 static const struct usb_dc_config usb_cfg BOARD_CFG_UNUSED = { BOARD_USB };
+static const struct wwdg_config wwdg_cfg BOARD_CFG_UNUSED = { WWDG, BOARD_PCLK1_HZ };
+static const struct adc_config adc_cfg BOARD_CFG_UNUSED = { ADC1, BOARD_PCLK2_HZ };
 
 #if defined(CONFIG_LED)
 DEVICE_DEFINE(led0, BOARD_LED0_DEV_NAME, led_device_init, &led0_cfg, NULL, &led_api, DEVICE_INIT_POST_KERNEL);
@@ -141,4 +146,10 @@ DEVICE_DEFINE(rtc, "rtc", rtc_device_init, &rtc_cfg, NULL, &rtc_api, DEVICE_INIT
 #endif
 #if defined(CONFIG_USB_DC)
 DEVICE_DEFINE(usb_dc, "usb-dc", usb_dc_device_init, &usb_cfg, NULL, &usb_dc_api, DEVICE_INIT_POST_KERNEL);
+#endif
+#if defined(CONFIG_WWDG)
+DEVICE_DEFINE(wwdg, "wwdg", wwdg_device_init, &wwdg_cfg, NULL, &wwdg_api, DEVICE_INIT_POST_KERNEL);
+#endif
+#if defined(CONFIG_ADC)
+DEVICE_DEFINE(adc, "adc", adc_device_init, &adc_cfg, NULL, &adc_api, DEVICE_INIT_PRE_KERNEL);
 #endif

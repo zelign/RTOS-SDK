@@ -5,6 +5,8 @@ output/
 scripts/__pycache__
 cscope.*
 .west/config
+.west/menuconfig.config
+.west/menuconfig.config.old
 
 
 docs/manual/html/

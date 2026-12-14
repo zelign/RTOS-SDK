@@ -125,8 +125,9 @@ def west_check() -> str:
                           text=True, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT)
     wrapper = (SDK_DIR / "scripts" / "west").exists()
+    menuconfig = (SDK_DIR / "scripts" / "west_menuconfig.py").exists()
     (OUTPUT / "west-check.log").write_text(proc.stdout, encoding="utf-8")
-    return "PASS" if proc.returncode == 0 and wrapper else "FAIL"
+    return "PASS" if proc.returncode == 0 and wrapper and menuconfig else "FAIL"
 
 
 def main() -> int:
@@ -167,8 +168,7 @@ def main() -> int:
         f"- Ninja: `{tool_version(['ninja', '--version'])}`",
         f"- west/menuconfig probe: **{west}**",
         "",
-        "Validation is build/link validation only. No physical hardware for the",
-        f"validated boards ({boards}) and no compatible QEMU target were available.",
+        "This command checks build/link results only; physical runtime checks are documented separately.",
         "",
         "| Group | Configuration | Result | Flash | RAM | Artifact | Log |",
         "| --- | --- | --- | --- | --- | --- | --- |",

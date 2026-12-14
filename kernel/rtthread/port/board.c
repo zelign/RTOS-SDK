@@ -18,6 +18,7 @@ void rt_hw_board_init(void)
 
 void rt_hw_systick_init(void)
 {
+	NVIC_SetPriority(SysTick_IRQn, (1U << __NVIC_PRIO_BITS) - 1U);
 	SysTick->LOAD = (SystemCoreClock / RT_TICK_PER_SECOND) - 1u;
 	SysTick->VAL = 0u;
 	SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk |

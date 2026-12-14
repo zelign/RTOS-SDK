@@ -7,6 +7,7 @@
 
 #include "gpio.h"
 #include "clock.h"
+#include <stdio.h>
 #define REG_CONFIG 0x00
 #define REG_EN_AA 0x01
 #define REG_EN_RXADDR 0x02
@@ -56,6 +57,8 @@ static int spi_transfer(const struct device *spi, uint8_t tx, uint8_t *rx)
 static void csn(const struct nrf24_config *cfg, int v)
 {
 	gpio_stm32_pin_set(cfg->cs_port, cfg->cs_pin, v ? 0 : 1);
+        (void)gpio_stm32_pin_get(cfg->cs_port, cfg->cs_pin);
+        __DSB();
 }
 static void ce(const struct nrf24_config *cfg, int v)
 {
@@ -112,6 +115,12 @@ int nrf24_device_init(const struct device *dev)
 			GPIO_STM32_INPUT, GPIO_STM32_PULLUP, 0) != 0)
 		return -1;
 	csn(cfg, 0); ce(cfg, 0);
+	uint8_t initial_status = 0xFFU;
+	if (read_reg(dev, REG_STATUS, &initial_status, 1) != 0)
+		return -2;
+	printf("[nrf24] initial STATUS=0x%02x\n", initial_status);
+	if (initial_status == 0xFFU)
+		return -3;
 	uint8_t v = CONFIG_EN_CRC | CONFIG_CRCO | CONFIG_PWR_UP;
 	uint8_t one = 1, ch = 76, rate = 0x06, width = 32;
 	uint8_t addr[5] = { 0xE7, 0xE7, 0xE7, 0xE7, 0xE7 };
@@ -124,8 +133,17 @@ int nrf24_device_init(const struct device *dev)
 	    write_reg(dev, REG_TX_ADDR, addr, sizeof(addr)) != 0 ||
 	    write_reg(dev, REG_RX_PW_P0, &width, 1) != 0)
 		return -1;
-	k_busy_wait(2000);
-	return 0;
+	clock_delay_us(2000);
+	        uint8_t config_read = 0, channel_read = 0;
+        if (read_reg(dev, REG_CONFIG, &config_read, 1) != 0 ||
+            read_reg(dev, REG_RF_CH, &channel_read, 1) != 0)
+                return -2;
+        if (config_read != v || channel_read != ch) {
+                printf("[nrf24] verify config=0x%02x channel=%u expected=0x%02x/%u\n",
+                       config_read, channel_read, v, ch);
+                return -3;
+        }
+        return 0;
 }
 
 static int nrf_send(const struct device *dev, const void *data, size_t len)
@@ -145,7 +163,7 @@ static int nrf_send(const struct device *dev, const void *data, size_t len)
 		ce(cfg, 0);
 		return ret;
 	}
-	k_busy_wait(100);
+	clock_delay_us(100);
 	ce(cfg, 0);
 	for (uint32_t elapsed = 0; elapsed < 20000U; elapsed += 100U) {
 		uint8_t status = 0;
@@ -160,7 +178,7 @@ static int nrf_send(const struct device *dev, const void *data, size_t len)
 			(void)write_reg(dev, REG_STATUS, &clear, 1);
 			return -1;
 		}
-		k_busy_wait(100);
+		clock_delay_us(100);
 	}
 	return -1;
 }

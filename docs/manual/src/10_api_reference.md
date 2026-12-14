@@ -13,6 +13,9 @@ success unless stated otherwise; `-1` indicates an error.
 | `west build` | Build the saved configuration |
 | `west validate [--only ...]` | Build the validation matrix |
 | `west flash` | Flash the saved ARM image with `st-flash` |
+| `west flash --console` | Flash F407 T100 and keep the serial CLI open |
+| `west console` | Reset and attach to the serial CLI. Ctrl+] exits |
+| `west reset` | Restart via ST-Link for an existing serial terminal |
 | `west stlink` | Build `tools/stlink` |
 | `west clean` | Remove `output/` and the saved selection |
 | `python3 scripts/sdk_build.py --defconfig NAME` | Build a predefined defconfig |
@@ -81,9 +84,9 @@ init_level)` creates the device instance, a `.device` pointer, and an initcall.
 | --- | --- |
 | `gpio_api` | `configure(dev, port, pin, mode, pull, af)`, `set(dev, port, pin, value)`, `get(dev, port, pin)` |
 | `uart_api` | `init(dev, baud)`, `putc(dev, c)`, `getc(dev)` |
-| `spi_api` | `init(dev, prescaler)`, `transfer(dev, tx)` |
-| `i2c_api` | `write(dev, addr, buf, len)`, `read(dev, addr, buf, len)` |
-| `flash_api` | `init(dev)`, `jedec_id(dev)`, `read(dev, addr, buf, len)`, `write(dev, addr, buf, len)`, `erase_sector(dev, addr)` |
+| `spi_api` | `init(dev, prescaler)`, `transfer(dev, tx, rx)`, `configure(dev, prescaler, flags)` |
+| `i2c_api` | `write(dev, addr, buf, len)`, `read(dev, addr, buf, len)`, `write_read(dev, addr, tx, tx_len, rx, rx_len)` |
+| `flash_api` | `init(dev)`, `jedec_id(dev)`, `read(dev, addr, buf, len)`, `write(dev, addr, buf, len)`, `erase_sector(dev, addr)`, `exchange(dev, data, len)` |
 | `block_api` | `read(dev, block, buf, count)`, `write(dev, block, buf, count)`, `erase(dev, block, count)` |
 | `led_api` | `set(dev, on)`, `get(dev)` |
 | `key_api` | `pressed(dev)` |
@@ -100,7 +103,7 @@ init_level)` creates the device instance, a `.device` pointer, and an initcall.
 | `led_config` | `port`, `pin`, `active_low` |
 | `key_config` | `port`, `pin`, `active_low`, `pull_up` |
 | `uart_config` | `base`, TX/RX port/pin/AF, `pclk_hz`, `baud` |
-| `spi_config` | `base`, SCK/MISO/MOSI port/pin/AF, `prescaler` |
+| `spi_config` | `base`, SCK/MISO/MOSI port/pin/AF, `prescaler`, `clock_hz` |
 | `flash_config` | `spi_name`, `cs_port`, `cs_pin`, `jedec_id`, `size`, `sector_size` |
 | `i2c_config` | SCL/SDA port/pin, `delay_loops` |
 | `eeprom_config` | `i2c_name`, `addr`, `size` |

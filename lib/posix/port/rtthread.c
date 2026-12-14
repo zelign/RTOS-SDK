@@ -4,6 +4,7 @@
  */
 
 #include "posix.h"
+#include "tick_time.h"
 #include <rtthread.h>
 
 void rt_hw_board_init(void);
@@ -70,10 +71,10 @@ static void kernel_init_once(void)
 {
 	if (kernel_ready)
 		return;
+	(void)rt_hw_local_irq_disable();
 	rt_hw_board_init();
 	rt_system_timer_init();
 	rt_system_scheduler_init();
-	rt_hw_systick_init();
 	kernel_ready = 1;
 }
 
@@ -132,6 +133,10 @@ void pthread_exit(void *retval)
 {
 	(void)retval;
 	if (pthread_self() == NULL) {
+		rt_system_timer_thread_init();
+		rt_thread_idle_init();
+		rt_thread_defunct_init();
+		rt_hw_systick_init();
 		rt_system_scheduler_start();
 		for (;;)
 			;
@@ -276,14 +281,9 @@ int mq_send(mqd_t mqdes, const char *msg_ptr, size_t msg_len,
 	    unsigned int msg_prio)
 {
 	(void)msg_prio;
-	if (!mqdes || !msg_ptr)
+	if (!mqdes || !msg_ptr || msg_len > CONFIG_POSIX_MQ_MSGSIZE)
 		return -1;
-	char buf[CONFIG_POSIX_MQ_MSGSIZE] = { 0 };
-	if (msg_len > sizeof(buf))
-		msg_len = sizeof(buf);
-	for (size_t i = 0; i < msg_len; i++)
-		buf[i] = msg_ptr[i];
-	return rt_mq_send(mqdes->handle, buf, sizeof(buf)) == RT_EOK ? 0 : -1;
+	return rt_mq_send(mqdes->handle, msg_ptr, msg_len) == RT_EOK ? 0 : -1;
 }
 
 ssize_t mq_receive(mqd_t mqdes, char *msg_ptr, size_t msg_len,
@@ -292,13 +292,10 @@ ssize_t mq_receive(mqd_t mqdes, char *msg_ptr, size_t msg_len,
 	(void)msg_prio;
 	if (!mqdes || !msg_ptr || msg_len < CONFIG_POSIX_MQ_MSGSIZE)
 		return -1;
-	char buf[CONFIG_POSIX_MQ_MSGSIZE];
-	if (rt_mq_recv(mqdes->handle, buf, sizeof(buf),
-		       RT_WAITING_FOREVER) != RT_EOK)
-		return -1;
-	for (size_t i = 0; i < CONFIG_POSIX_MQ_MSGSIZE; i++)
-		msg_ptr[i] = buf[i];
-	return (long)CONFIG_POSIX_MQ_MSGSIZE;
+	/* This RT-Thread version returns the number of bytes received. */
+	rt_ssize_t n = rt_mq_recv(mqdes->handle, msg_ptr, CONFIG_POSIX_MQ_MSGSIZE,
+				  RT_WAITING_FOREVER);
+	return n < 0 ? -1 : (ssize_t)n;
 }
 
 int clock_gettime(clockid_t clock_id, struct timespec *tp)
@@ -307,10 +304,7 @@ int clock_gettime(clockid_t clock_id, struct timespec *tp)
 	if (!tp)
 		return -1;
 	rt_tick_t ticks = rt_tick_get();
-	uint32_t ms = (uint32_t)((uint32_t)ticks * 1000u / RT_TICK_PER_SECOND);
-	tp->tv_sec = (time_t)(ms / 1000u);
-	tp->tv_nsec = (long)((ms % 1000u) * 1000000u);
-	return 0;
+	return posix_ticks_to_time(tp, ticks, RT_TICK_PER_SECOND);
 }
 
 int nanosleep(const struct timespec *req, struct timespec *rem)

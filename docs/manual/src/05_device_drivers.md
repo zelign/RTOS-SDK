@@ -48,6 +48,8 @@ makes multiple instances possible without global state. The API tables are in
 | `display_api` | init, fill, draw pixel |
 | `touch_api` | init, read |
 | `rtc_api` | init, get, set |
+| `wwdg_api` | start, feed, get |
+| `adc_api` | init, read |
 | `usb_dc_api` | init, deinit |
 
 ## 5.3 Driver catalogue
@@ -86,8 +88,8 @@ W25Q16/W25Q64-compatible devices:
 The JEDEC ID, size, sector size, SPI bus name, and chip-select pin are board
 data. No chip-specific code is compiled into the driver.
 
-The `flash` shell command is intentionally implemented in
-`lib/cli/flash_cmd.c`, not in the driver. It registers `flash id`, `read`,
+The `sf` shell command is intentionally implemented in
+`lib/cli/flash_cmd.c`, not in the driver. It registers `sf id`, `read`,
 `hexdump`, `erase`, `write`, `test` and `help` through the POSIX CLI and only
 uses the public `flash_api`. This keeps the NOR flash driver free of shell
 policy and kernel calls.
@@ -121,7 +123,13 @@ using the board touch pins.
 
 ### 5.3.9 RTC and USB device controller
 
-`drivers/rtc/rtc.c` wraps the STM32 RTC backend. `drivers/usb_dc/usb_dc.c` wraps the USB
+`drivers/rtc/rtc.c` wraps the STM32 RTC backend.  All RTC and clock waits are
+bounded; a missing LSE or HSE returns an init error instead of blocking the
+remaining device initialisation.  `drivers/wwdg/wwdg.c` only enables the
+watchdog clock during init; starting the watchdog is an explicit application
+action.  `drivers/adc/adc.c` supports single conversions and is useful for
+internal temperature/VREFINT self-tests without board wiring.
+`drivers/usb_dc/usb_dc.c` wraps the USB
 USB device-controller clock/pin setup and exposes `usb_dc_api`; the protocol
 stack adapters use this device by name (`"usb-dc"`).
 

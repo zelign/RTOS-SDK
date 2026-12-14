@@ -99,11 +99,16 @@ def ensure_dir(path: Path) -> None:
 
 
 def add_activation_hook(venv: Path) -> None:
+    """Install (or refresh) the PATH hook that puts scripts/west first.
+
+    The hook is rewritten on every setup run so moving the checkout or
+    reusing a venv from another SDK path cannot leave a stale path behind.
+    """
     activate = venv / "bin" / "activate"
     marker = "# RTOS-SDK west wrapper"
     text = activate.read_text(encoding="utf-8")
     if marker in text:
-        return
+        text = text[: text.index(marker)].rstrip() + "\n"
     text += f"""
 
 {marker}
@@ -203,6 +208,7 @@ Activate it before each use (every new shell):
 
 Then:
   west config      # single-level defconfig selector, saved to .west/config
+  west menuconfig  # edit the configuration (same role as make menuconfig)
   west build       # build the saved configuration
   west validate    # build the validation matrix
   west setup       # re-run this installer

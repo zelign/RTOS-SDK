@@ -4,6 +4,7 @@
  */
 
 #include "posix.h"
+#include "tick_time.h"
 #if !defined(__SDCC)
 #include "board_init.h"
 #endif
@@ -339,10 +340,7 @@ int clock_gettime(clockid_t clock_id, struct timespec *tp)
 	if (!tp)
 		return -1;
 	INT32U ticks = OSTimeGet();
-	uint32_t ms = (uint32_t)((uint32_t)ticks * 1000u / OS_TICKS_PER_SEC);
-	tp->tv_sec = (time_t)(ms / 1000u);
-	tp->tv_nsec = (long)((ms % 1000u) * 1000000u);
-	return 0;
+	return posix_ticks_to_time(tp, ticks, OS_TICKS_PER_SEC);
 }
 
 int nanosleep(const struct timespec *req, struct timespec *rem)

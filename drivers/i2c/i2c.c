@@ -77,25 +77,6 @@ int i2c_device_init(const struct device *dev)
 	return 0;
 }
 
-static int i2c_write(const struct device *dev, uint8_t addr,
-		     const uint8_t *buf, size_t len)
-{
-	const struct i2c_config *cfg = dev->config;
-	i2c_start(cfg);
-	if (write_byte(cfg, (uint8_t)(addr << 1)) != 0) {
-		i2c_stop(cfg);
-		return -1;
-	}
-	for (size_t i = 0; i < len; i++) {
-		if (write_byte(cfg, buf[i]) != 0) {
-			i2c_stop(cfg);
-			return -1;
-		}
-	}
-	i2c_stop(cfg);
-	return 0;
-}
-
 static int i2c_read(const struct device *dev, uint8_t addr, uint8_t *buf,
 		    size_t len)
 {
@@ -111,7 +92,36 @@ static int i2c_read(const struct device *dev, uint8_t addr, uint8_t *buf,
 	return 0;
 }
 
+static int i2c_write_read(const struct device *dev, uint8_t addr,
+		     const uint8_t *buf, size_t len, uint8_t *rx, size_t rx_len)
+{
+	const struct i2c_config *cfg = dev->config;
+	i2c_start(cfg);
+	if (write_byte(cfg, (uint8_t)(addr << 1)) != 0) {
+		i2c_stop(cfg);
+		return -1;
+	}
+	for (size_t i = 0; i < len; i++) {
+		if (write_byte(cfg, buf[i]) != 0) {
+			i2c_stop(cfg);
+			return -1;
+		}
+	}
+	/* A register read needs a repeated START with no intervening STOP. */
+	if (rx_len)
+		return i2c_read(dev, addr, rx, rx_len);
+	i2c_stop(cfg);
+	return 0;
+}
+
+static int i2c_write(const struct device *dev, uint8_t addr,
+		     const uint8_t *buf, size_t len)
+{
+	return i2c_write_read(dev, addr, buf, len, NULL, 0);
+}
+
 const struct i2c_api i2c_api = {
+	.write_read = i2c_write_read,
 	.write = i2c_write,
 	.read = i2c_read,
 };
@@ -154,7 +164,7 @@ int eeprom_write(const struct device *dev, uint16_t offset, const void *buf,
 			data[1 + i] = p[i];
 		if (api->write(i2c, cfg->addr, data, chunk + 1) != 0)
 			return -1;
-		k_busy_wait(5000);
+		clock_delay_us(5000);
 		offset += chunk;
 		p += chunk;
 		len -= chunk;

@@ -38,16 +38,27 @@ The top-level Makefile has been removed. All workflows are west subcommands:
 | --- | --- |
 | `west setup` | Create or refresh `/opt/rtos-sdk-venv` |
 | `west config` | Single-level defconfig selector; saves `.west/config` |
-| `west build` | Build the selected defconfig |
+| `west menuconfig` | Kconfig menu editor (`make menuconfig` equivalent) |
+| `west build` | Build the selected defconfig or saved `.config` |
 | `west validate` | Build the complete validation matrix |
 | `west flash` | Flash the saved ARM build with st-flash |
+| `west flash --console` | Flash F407 T100 and keep the serial CLI open |
+| `west console` | Reset and attach to the serial CLI. Ctrl+] exits |
+| `west reset` | Restart via ST-Link for an existing serial terminal |
 | `west stlink` | Build the stlink host tools |
 | `west clean` | Remove `output/` and the saved configuration |
 | `west <other>` | Forward to the upstream west installation |
 
-`west config` and `west build` intentionally accept **no options**. The
-single-level list is the configuration interface; the selected defconfig is
-the build interface.
+`west config`, `west menuconfig` and `west build` intentionally accept **no
+options**. The single-level list is the configuration interface; the selected
+defconfig is the build interface.
+
+`west menuconfig` opens the top-level `Kconfig` with the kconfiglib curses
+editor.  It seeds the menu from the defconfig selected by `west config` (or
+from an existing `.west/menuconfig.config`), saves a complete configuration in
+`.west/menuconfig.config`, and records it in `.west/config` so the next
+`west build` uses the edited values.  A missing seed produces an explicit
+message instead of silently opening an empty configuration.
 
 ## 3.3 Configuration selector
 

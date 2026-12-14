@@ -1,7 +1,8 @@
 # Validation
 
-Validation is build/link validation; no board or compatible QEMU target is
-available in this environment.
+`west validate` compiles and links the matrix. For F407 T100 runtime checks,
+use `west flash --console` as described in [Serial console](build_and_config.md#f407-t100-serial-console).
+Check the boot results, then type `help` and `sf id` and verify the prompt returns.
 
 ```sh
 source /opt/rtos-sdk-venv/bin/activate
@@ -21,7 +22,6 @@ The matrix contains 16 `arch_board_soc_kernel_defconfig` configurations:
 
 Every entry passes compilation and linking with zero warnings. The detailed
 table, memory usage, artifact sizes and per-configuration logs are regenerated
-under `output/validation/`. Runtime peripheral behaviour still requires
-hardware. The 8051 kernel images use relaxed code/XRAM limits and do not fit
+under `output/validation/`. The 8051 kernel images use relaxed code/XRAM limits and do not fit
 the stock 4 KiB/8 KiB STC89C5x flash; see
 `docs/manual/src/08_tools_validation.md`.

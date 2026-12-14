@@ -10,7 +10,7 @@
 void boot_init(void)
 {
 	initcall_boot_init();
-	puts_usart1("Boot initial is Successful");
+	puts_usart1("Boot initial is Successful\r\n");
 }
 
 void exit_error()

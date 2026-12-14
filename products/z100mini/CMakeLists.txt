@@ -80,7 +80,10 @@ target_include_directories(${TARGET_NAME} PRIVATE
 	${AUTO_CONFIG}
 )
 
-target_sources(${TARGET_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/main.c)
+target_sources(${TARGET_NAME} PRIVATE
+	${CMAKE_CURRENT_SOURCE_DIR}/main.c
+	${CMAKE_CURRENT_SOURCE_DIR}/selftest.c
+)
 
 add_custom_command(
 	TARGET ${TARGET_NAME} POST_BUILD

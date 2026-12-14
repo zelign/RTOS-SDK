@@ -49,6 +49,12 @@ endif()
 if(CONFIG_RTC)
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/rtc)
 endif()
+if(CONFIG_WWDG)
+	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/wwdg)
+endif()
+if(CONFIG_ADC)
+	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/adc)
+endif()
 
 target_link_libraries(${CUR_LIB}
 	PUBLIC arch__${ARCH}

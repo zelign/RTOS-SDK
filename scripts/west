@@ -9,10 +9,13 @@
 #
 # SDK commands:
 #   west config   single-level defconfig selector, saved to .west/config
+#   west menuconfig edit the configuration with the kconfiglib menu
 #   west build    build the saved configuration
 #   west validate build the validation matrix
 #   west setup    create/refresh the /opt venv
 #   west flash    flash the saved ARM image
+#   west console open an interactive serial console
+#   west reset   reset the target for an existing serial terminal
 #   west stlink   build the stlink host tools
 #   west clean    remove output and the saved config
 #
@@ -47,10 +50,13 @@ forward_real_west() {
 if [ "$#" -eq 0 ]; then
     echo "RTOS-SDK west wrapper"
     echo "  west config       single-level defconfig selector"
-    echo "  west build        build the selected defconfig"
+    echo "  west menuconfig   edit the configuration (Kconfig menu)"
+    echo "  west build        build the selected defconfig or saved .config"
     echo "  west validate     build the validation matrix"
     echo "  west setup        create/refresh the /opt venv"
-    echo "  west flash        flash the saved build with st-flash"
+    echo "  west flash [--console]  flash the selected image and optionally stay connected"
+    echo "  west console      reset via ST-Link and open the UART CLI (Ctrl+] exits)"
+    echo "  west reset        restart for an existing serial terminal"
     echo "  west stlink       build the stlink host tools"
     echo "  west clean        remove build output and saved config"
     echo "  west <other...>                  forwarded to upstream west"
@@ -68,6 +74,13 @@ case "${cmd}" in
         fi
         exec python3 "${SCRIPT_DIR}/west_config.py"
         ;;
+    menuconfig)
+        if [ "$#" -ne 0 ]; then
+            echo "west menuconfig takes no options; use 'west config' to pick a defconfig first." >&2
+            exit 2
+        fi
+        exec python3 "${SCRIPT_DIR}/west_menuconfig.py"
+        ;;
     build)
         if [ "$#" -ne 0 ]; then
             echo "west build takes no options; edit 'west config' instead." >&2
@@ -82,7 +95,13 @@ case "${cmd}" in
         exec python3 "${SCRIPT_DIR}/setup_west_venv.py"
         ;;
     flash)
-        exec python3 "${SDK_DIR}/tools/flash.py"
+        exec python3 "${SDK_DIR}/tools/flash.py" "$@"
+        ;;
+    reset)
+        exec python3 "$SDK_DIR/tools/serial_log.py" --reset-only "$@"
+        ;;
+    console)
+        exec python3 "$SDK_DIR/tools/serial_log.py" --interactive "$@"
         ;;
     stlink)
         cmake -S "${SDK_DIR}/tools/stlink" -B "${SDK_DIR}/tools/stlink/build" \
@@ -91,6 +110,7 @@ case "${cmd}" in
         ;;
     clean)
         rm -rf "${SDK_DIR}/output"
+        rm -f "${SDK_DIR}/.west/menuconfig.config" "${SDK_DIR}/.west/menuconfig.config.old"
         printf '[manifest]\npath = .\nfile = west.yml\n' > "${SDK_DIR}/.west/config"
         echo "removed output/ and the saved configuration selection"
         ;;

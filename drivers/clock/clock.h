@@ -9,6 +9,7 @@
 
 int clock_stm32_init(void);
 uint32_t clock_stm32_get_hz(void);
-void k_busy_wait(uint32_t usec);
+/* Hardware timing delay; independent of RTOS state. */
+void clock_delay_us(uint32_t usec);
 
 #endif /* __CLOCK_H__ */
