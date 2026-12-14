@@ -27,15 +27,25 @@ struct gpio_api {
 	int (*get)(const struct device *dev, const void *port, uint8_t pin);
 };
 
+/* getc returns a byte, -1 if empty, or UART_RX_ERROR if bytes were lost. */
+#define UART_RX_ERROR (-2)
 struct uart_api {
 	int (*init)(const struct device *dev, uint32_t baud);
 	void (*putc)(const struct device *dev, char c);
 	int (*getc)(const struct device *dev);
+	int (*drain)(const struct device *dev);
+};
+
+enum spi_flags {
+	SPI_FLAG_CPOL = 1,
+	SPI_FLAG_CPHA = 2,
+	SPI_FLAG_LSB = 4,
 };
 
 struct spi_api {
 	int (*init)(const struct device *dev, uint32_t prescaler);
 	int (*transfer)(const struct device *dev, uint8_t tx, uint8_t *rx);
+	int (*configure)(const struct device *dev, uint32_t prescaler, unsigned int flags);
 };
 
 struct i2c_api {
@@ -43,6 +53,8 @@ struct i2c_api {
 		     size_t len);
 	int (*read)(const struct device *dev, uint8_t addr, uint8_t *buf,
 		    size_t len);
+	int (*write_read)(const struct device *dev, uint8_t addr,
+			  const uint8_t *tx, size_t tx_len, uint8_t *rx, size_t rx_len);
 };
 
 struct flash_api {
@@ -53,6 +65,7 @@ struct flash_api {
 	int (*write)(const struct device *dev, uint32_t addr, const void *buf,
 		     size_t len);
 	int (*erase_sector)(const struct device *dev, uint32_t addr);
+	int (*exchange)(const struct device *dev, uint8_t *data, size_t len);
 };
 
 struct block_api {
@@ -107,6 +120,17 @@ struct rtc_api {
 struct usb_dc_api {
 	int (*init)(const struct device *dev);
 	void (*deinit)(const struct device *dev);
+};
+
+struct wwdg_api {
+	int (*start)(const struct device *dev, uint32_t counter, uint32_t window);
+	int (*feed)(const struct device *dev, uint32_t counter);
+	uint32_t (*get)(const struct device *dev);
+};
+
+struct adc_api {
+	int (*init)(const struct device *dev);
+	int (*read)(const struct device *dev, uint8_t channel, uint16_t *value);
 };
 
 #ifdef __cplusplus

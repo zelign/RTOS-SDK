@@ -19,7 +19,7 @@ extern struct fal_flash_dev sdk_ram_flash;
 
 #define FAL_PART_TABLE \
 { \
-	{ FAL_PART_MAGIC_WORD, "settings", "sdkram", 0, 32 * 1024, 0 }, \
+	{ FAL_PART_MAGIC_WORD, "settings", "sdkram", 0, 8 * 1024, 0 }, \
 }
 
 #endif

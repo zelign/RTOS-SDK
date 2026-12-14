@@ -53,11 +53,11 @@ int lcd_device_init(const struct device *dev)
 	gpio_stm32_pin_configure(cfg->bl_port, cfg->bl_pin, GPIO_STM32_OUTPUT_PP,
 			GPIO_STM32_NOPULL, 0);
 	gpio_stm32_pin_set(cfg->bl_port, cfg->bl_pin, 1);
-	cmd(cfg, ILI_SWRESET); k_busy_wait(50000);
-	cmd(cfg, ILI_SLPOUT);  k_busy_wait(50000);
+	cmd(cfg, ILI_SWRESET); clock_delay_us(50000);
+	cmd(cfg, ILI_SLPOUT);  clock_delay_us(50000);
 	cmd(cfg, ILI_PIXFMT);  data(cfg, 0x55);
 	cmd(cfg, ILI_MADCTL);  data(cfg, 0x48);
-	cmd(cfg, ILI_DISPON);  k_busy_wait(50000);
+	cmd(cfg, ILI_DISPON);  clock_delay_us(50000);
 	return 0;
 }
 
@@ -105,11 +105,20 @@ static int fsmc_stm32_init(const void *base, uint32_t bcr, uint32_t btr)
 	(void)base;
 #if defined(STM32F103xE)
 	RCC->AHBENR |= RCC_AHBENR_FSMCEN;
+	(void)RCC->AHBENR;
 #else
 	RCC->AHB3ENR |= RCC_AHB3ENR_FSMCEN;
+	(void)RCC->AHB3ENR;
 #endif
-	FSMC_Bank1->BTCR[6] = bcr;
+	__asm volatile("dsb" ::: "memory");
+
+	/* Program timing with bank 4 disabled, then enable it last. */
+	FSMC_Bank1->BTCR[6] = bcr & ~1U;
 	FSMC_Bank1->BTCR[7] = btr;
 	FSMC_Bank1E->BWTR[3] = btr;
+	__asm volatile("dsb" ::: "memory");
+	FSMC_Bank1->BTCR[6] = bcr;
+	(void)FSMC_Bank1->BTCR[6];
+	__asm volatile("dsb" ::: "memory");
 	return 0;
 }

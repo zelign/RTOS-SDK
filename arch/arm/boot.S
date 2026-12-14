@@ -28,6 +28,15 @@
  * MSP is the ccram space, the PSP is the ram space. 
 */
 Boot_init:
+	/* Enable the Cortex-M4F FPU before compiler-generated VFP instructions. */
+	ldr r0, =0xE000ED88
+	ldr r1, [r0]
+	ldr r2, =0x00F00000
+	orr r1, r1, r2
+	str r1, [r0]
+	dsb
+	isb
+
 	/* load data segment to RAM*/
 	ldr r0, =_data_start_load
 	ldr r1, =_data_start

@@ -1,16 +1,15 @@
 config CLI_LIB
-	bool "POSIX command line"
-	depends on POSIX
-	default n
-	help
-	  Small POSIX-thread based command shell.  No kernel API is called
-	  directly; the shell uses pthread and the console driver.
+        bool "Command line"
+        default n
+        help
+          Command shell. RTOS builds use POSIX threads; bare-metal builds poll
+          the console from the application main loop.
 
 if CLI_LIB
 
 config FLASH_CMD
-	bool "Flash shell command"
-	depends on FLASH
-	default y
+        bool "Flash shell command"
+        depends on FLASH
+        default y
 
 endif

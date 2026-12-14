@@ -10,6 +10,11 @@
 extern const struct device *_device_start[];
 extern const struct device *_device_end[];
 
+const struct device *device_at(size_t index)
+{
+	return index < (size_t)(_device_end - _device_start) ? _device_start[index] : NULL;
+}
+
 int device_init(const struct device *dev)
 {
 	if (!dev || !dev->state)

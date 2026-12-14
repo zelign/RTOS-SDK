@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "posix.h"
+#include "tick_time.h"
 #include <rthw.h>
 #include <rtthread.h>
 
@@ -141,10 +142,7 @@ int clock_gettime(clockid_t clock_id, struct timespec *tp)
 	if (!tp)
 		return -1;
 	rt_tick_t ticks = rt_tick_get();
-	uint32_t ms = (uint32_t)((uint32_t)ticks * 1000u / RT_TICK_PER_SECOND);
-	tp->tv_sec = (time_t)(ms / 1000u);
-	tp->tv_nsec = (long)((ms % 1000u) * 1000000u);
-	return 0;
+	return posix_ticks_to_time(tp, ticks, RT_TICK_PER_SECOND);
 }
 
 int nanosleep(const struct timespec *req, struct timespec *rem)

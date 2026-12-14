@@ -39,6 +39,16 @@ const struct rtc_api rtc_api = {
 
 #include "soc.h"
 
+#define RTC_WAIT_LOOPS 1000000U
+
+static int rtc_wait_flag(volatile uint32_t *reg, uint32_t mask)
+{
+	for (uint32_t i = 0; i < RTC_WAIT_LOOPS; i++) {
+		if (*reg & mask)
+			return 0;
+	}
+	return -1;
+}
 
 static int rtc_stm32_init(const void *base)
 {
@@ -68,14 +78,17 @@ static int rtc_stm32_init(const void *base)
 	RTC->PRLL = 32767U;
 	RTC->PRLH = 0;
 	RTC->CRL &= ~RTC_CRL_CNF;
-	while (!(RTC->CRL & RTC_CRL_RTOFF))
-		;
+	if (rtc_wait_flag(&RTC->CRL, RTC_CRL_RTOFF) != 0)
+		return -1;
 #else
+	/* Preserve an initialized calendar across CLI and ST-Link resets. */
+	if (RTC->ISR & RTC_ISR_INITS)
+		return 0;
 	RTC->WPR = 0xCAU;
 	RTC->WPR = 0x53U;
 	RTC->ISR |= RTC_ISR_INIT;
-	while (!(RTC->ISR & RTC_ISR_INITF))
-		;
+	if (rtc_wait_flag(&RTC->ISR, RTC_ISR_INITF) != 0)
+		return -1;
 	RTC->PRER = (127U << 16) | 255U;
 	RTC->TR = 0;
 	RTC->DR = 0x00210101U;
@@ -90,7 +103,10 @@ static uint32_t rtc_stm32_get(const void *base)
 #if defined(STM32F103xE)
 	return (RTC->CNTH << 16) | (RTC->CNTL & 0xFFFFU);
 #else
-	return (uint32_t)RTC->TR;
+	/* Reading DR releases the calendar shadow lock taken by TR. */
+	uint32_t tr = RTC->TR;
+	(void)RTC->DR;
+	return tr;
 #endif
 }
 
@@ -102,12 +118,12 @@ static void rtc_stm32_set(const void *base, uint32_t value)
 	RTC->CNTH = value >> 16;
 	RTC->CNTL = value & 0xFFFFU;
 	RTC->CRL &= ~RTC_CRL_CNF;
-	while (!(RTC->CRL & RTC_CRL_RTOFF))
-		;
+	if (rtc_wait_flag(&RTC->CRL, RTC_CRL_RTOFF) != 0)
+		return;
 #else
 	RTC->ISR |= RTC_ISR_INIT;
-	while (!(RTC->ISR & RTC_ISR_INITF))
-		;
+	if (rtc_wait_flag(&RTC->ISR, RTC_ISR_INITF) != 0)
+		return;
 	RTC->TR = value;
 	RTC->ISR &= ~RTC_ISR_INIT;
 #endif

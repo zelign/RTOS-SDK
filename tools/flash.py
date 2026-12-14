@@ -9,11 +9,14 @@ handled by st-flash.
 
 from __future__ import annotations
 
+import argparse
 import os
-import re
 import subprocess
 import sys
+import termios
 from pathlib import Path
+
+from serial_log import DEFAULT_PORT, board_uart, build_baud, console, st_flash
 
 SDK_DIR = Path(__file__).resolve().parent.parent
 STATE = SDK_DIR / ".west" / "config"
@@ -39,7 +42,14 @@ def read_state() -> dict[str, str]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--console", action="store_true",
+                        help="keep the F407 UART open for interactive commands")
+    parser.add_argument("--port", default=DEFAULT_PORT)
+    args = parser.parse_args()
     state = read_state()
+    if args.console and state.get("board") != "f407t100":
+        parser.error("--console requires f407t100")
     ident = "-".join(state.get(k, "") for k in ("arch", "board", "kernel", "soc"))
     if not all(state.get(k) for k in ("arch", "board", "kernel", "soc")):
         print("no saved build identity; run west config and west build first.",
@@ -64,12 +74,37 @@ def main() -> int:
         print("Or set STC_ISP_CMD (e.g. 'stcgal -P stc89') for a CLI programmer.")
         return 2
 
-    st_flash = SDK_DIR / "tools" / "stlink" / "build" / "bin" / "st-flash"
-    if not st_flash.exists():
-        st_flash = Path("st-flash")
-    cmd = [str(st_flash), "--reset", "write", str(image), "0x08000000"]
-    print("[west flash]", " ".join(cmd))
-    return subprocess.call(cmd)
+    cmd = [st_flash(), "--connect-under-reset", "--reset",
+           "--format", "ihex", "write", str(image)]
+    print("[west flash]", " ".join(cmd), flush=True)
+    if state["board"] != "f407t100":
+        return subprocess.call(cmd)
+
+    baud = build_baud(build_dir)
+    try:
+        with board_uart(args.port, baud, shared=True) as fd:
+            if fd is not None:
+                termios.tcflush(fd, termios.TCIFLUSH)
+            ret = subprocess.call(cmd)
+            if ret or fd is None:
+                return ret
+
+            print(f"[west flash] {args.port} @ {baud}", flush=True)
+            if args.console:
+                console(fd, 0, interactive=True)
+            else:
+                log = build_dir / "boot.log"
+                count = console(fd, 2.0, output=log)
+                if count:
+                    print(f"\n[west flash] {count} UART bytes saved to {log}", flush=True)
+                else:
+                    print("[west flash] write verified but no UART data received",
+                          file=sys.stderr)
+                print("[west flash] Run west console to restart and use the CLI.")
+    except (OSError, RuntimeError, ValueError, termios.error) as exc:
+        print(f"[west flash] {exc}", file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

@@ -25,9 +25,11 @@ config USART
 if USART
 choice
 	prompt "USART trigger mode"
+	default USART_IRQ_TRIGGER if CLI_LIB && ARM32
 	default USART_LOOP_TRIGGER
 config USART_LOOP_TRIGGER
 	bool "Polling"
+	depends on !ARM32 || !CLI_LIB
 config USART_IRQ_TRIGGER
 	bool "Interrupt driven"
 endchoice

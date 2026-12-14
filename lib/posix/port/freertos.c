@@ -4,6 +4,7 @@
  */
 
 #include "posix.h"
+#include "tick_time.h"
 #include <FreeRTOS.h>
 #include <task.h>
 #include <semphr.h>
@@ -115,16 +116,16 @@ int pthread_detach(pthread_t thread)
 
 void pthread_exit(void *retval)
 {
-	(void)retval;
-	if (pthread_self() == NULL) {
-		/* POSIX main thread exits: start the embedded scheduler. */
-		vTaskStartScheduler();
-		for (;;)
-			;
-	}
-	vTaskDelete(NULL);
-	for (;;)
-		;
+        (void)retval;
+        if (xTaskGetSchedulerState() == taskSCHEDULER_NOT_STARTED) {
+                /* Starting the scheduler is this port's pre-scheduler exit path. */
+                vTaskStartScheduler();
+                for (;;)
+                        ;
+        }
+        vTaskDelete(NULL);
+        for (;;)
+                ;
 }
 
 int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr)
@@ -286,10 +287,7 @@ int clock_gettime(clockid_t clock_id, struct timespec *tp)
 	if (!tp)
 		return -1;
 	uint32_t ticks = (uint32_t)xTaskGetTickCount();
-	uint32_t ms = ticks * 1000U / CONFIG_RTOS_TICK_HZ;
-	tp->tv_sec = (time_t)(ms / 1000U);
-	tp->tv_nsec = (long)((ms % 1000U) * 1000000U);
-	return 0;
+	return posix_ticks_to_time(tp, ticks, CONFIG_RTOS_TICK_HZ);
 }
 
 int nanosleep(const struct timespec *req, struct timespec *rem)

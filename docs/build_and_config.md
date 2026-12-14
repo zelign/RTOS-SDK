@@ -8,6 +8,7 @@ The SDK is now west-driven; the top-level Makefile has been removed.  See
 source /opt/rtos-sdk-venv/bin/activate
 
 west config      # single-level defconfig selector -> .west/config
+west menuconfig  # edit Kconfig, saved to .west/menuconfig.config
 west build       # build -> output/{arch}-{board}-{kernel}-{soc}/
 west validate
 west flash
@@ -29,5 +30,41 @@ Defconfig names follow:
 <arch>_<board>_<soc>_<kernel>_defconfig
 ```
 
-Every ARM defconfig enables all supported drivers and selects littlefs as the
-default library component. The 8051 defconfigs are board-only/kernel builds.
+Every defconfig lists all drivers (including WWDG and ADC) and all components.
+Same-type components select one implementation: littlefs for the file system,
+CherryUSB for USB, and one RTOS kernel per build.  `west build` uses the
+`west menuconfig` result when `.west/config` points at a saved `.config`;
+otherwise it uses the selected defconfig.
+
+## F407 T100 serial console
+
+Use `source /opt/rtos-sdk-venv/bin/activate` in each shell. The Linux
+console uses `/dev/ttyUSB0` and the configured baud rate (115200 by
+default), 8 data bits, no parity, 1 stop bit and no flow control. Override
+the port with `--port` or `RTOS_SERIAL_PORT`. Install `psmisc` for `fuser`
+so the SDK can detect readers that do not lock the port. A live minicom
+lock in /run/lock is also respected when minicom runs under sudo.
+
+| Starting point | Command | Where to look |
+| --- | --- | --- |
+| Build ready, no terminal | `west flash --console` | Boot and CLI in this shell |
+| Flash already written | `west console` | ST-Link resets the application for a fresh boot log and CLI |
+| Terminal open before flashing | `west flash` in another shell | Existing terminal keeps the input and output |
+| Third-party terminal opened after flashing | `west reset` in another shell | Existing terminal sees a fresh boot without rewriting flash |
+
+`west flash` on an idle UART shows two seconds of output and saves
+`boot.log` alongside the HEX file. `west console --no-reset` skips the
+explicit ST-Link reset. Opening a serial device can itself toggle DTR
+and RTS. For a third-party terminal disable DTR, RTS and automatic flow
+control. Allow shared access during flashing so the SDK can release
+both modem lines before the programmer connects.
+
+At `cli> ` enter `help`, `sf id` or `sf read 0x10 4`. Enter accepts
+CR, LF or CRLF. Ctrl+C clears the current line. Ctrl+] closes the SDK
+console. To record startup to a file without an interactive session, run
+
+```sh
+python3 tools/serial_log.py --reset --seconds 5 --output output/f407.log
+```
+
+See the [STM32 command reference](cli.md) for `device list`, `spi transceive`, `i2c scan i2c1` and `sf probe`.

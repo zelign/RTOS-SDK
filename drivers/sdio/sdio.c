@@ -3,9 +3,11 @@
  * SPDX-License-Identifier: MIT
  */
 #include "sdio.h"
+#include "clock.h"
 #include "soc.h"
 
 #include "gpio.h"
+#include <stdio.h>
 static int sdio_stm32_init(const void *base, struct sdio_data *data);
 static int sdio_stm32_read(const void *base, struct sdio_data *data,
 			   uint32_t block, void *buf, uint32_t count);
@@ -123,7 +125,7 @@ static int sd_wait_cmd(SDIO_TypeDef *sdio)
 {
 	for (uint32_t i = 0; i < SD_TIMEOUT; i++) {
 		uint32_t sta = sdio->STA;
-		if (sta & (SDIO_STA_CMDREND | SDIO_STA_CCRCFAIL |
+		if (sta & (SDIO_STA_CMDREND | SDIO_STA_CMDSENT | SDIO_STA_CCRCFAIL |
 			   SDIO_STA_CTIMEOUT))
 			return (int)sta;
 	}
@@ -132,20 +134,35 @@ static int sd_wait_cmd(SDIO_TypeDef *sdio)
 
 static int sd_cmd(SDIO_TypeDef *sdio, uint8_t cmd, uint32_t arg, uint8_t resp)
 {
-	sdio->ICR = 0xFFFFFFFFU;
-	sdio->ARG = arg;
-	sdio->CMD = (uint32_t)cmd | ((uint32_t)resp << 6) | SDIO_CMD_CPSMEN;
-	uint32_t sta = (uint32_t)sd_wait_cmd(sdio);
-	sdio->ICR = 0xFFFFFFFFU;
-	return (sta & (SDIO_STA_CCRCFAIL | SDIO_STA_CTIMEOUT)) ? -1 : 0;
+        sdio->ICR = 0xFFFFFFFFU;
+        sdio->ARG = arg;
+        sdio->CMD = (uint32_t)cmd | ((uint32_t)resp << 6) | SDIO_CMD_CPSMEN;
+        uint32_t sta = (uint32_t)sd_wait_cmd(sdio);
+        /* CMDSENT can assert while the command is still active. Do not start
+         * the next SD command until the peripheral releases the command path. */
+        uint32_t idle_timeout = SD_TIMEOUT;
+        while ((sdio->STA & SDIO_STA_CMDACT) && idle_timeout--)
+                ;
+        if (sdio->STA & SDIO_STA_CMDACT)
+                sta |= SDIO_STA_CTIMEOUT;
+        sdio->ICR = 0xFFFFFFFFU;
+        if (sta & (SDIO_STA_CCRCFAIL | SDIO_STA_CTIMEOUT)) {
+                if (cmd == 8U || cmd == 55U || cmd == 41U)
+                        printf("[sdio] CMD%u failed STA=0x%08lx\n", cmd,
+                               (unsigned long)sta);
+                return -1;
+        }
+        if (resp == 0U)
+                return (sta & SDIO_STA_CMDSENT) ? 0 : -1;
+        return (sta & SDIO_STA_CMDREND) ? 0 : -1;
 }
 
 static int sd_acmd(SDIO_TypeDef *sdio, const struct sdio_data *data,
-		   uint8_t cmd, uint32_t arg, uint8_t resp)
+                   uint8_t cmd, uint32_t arg, uint8_t resp)
 {
-	if (sd_cmd(sdio, 55, data->rca << 16, 1) != 0)
-		return -1;
-	return sd_cmd(sdio, cmd, arg, resp);
+        if (sd_cmd(sdio, 55, data->rca << 16, 1) != 0)
+                return -20;
+        return sd_cmd(sdio, cmd, arg, resp) == 0 ? 0 : -21;
 }
 
 static int sd_wait_data(SDIO_TypeDef *sdio)
@@ -169,33 +186,49 @@ static int sdio_stm32_init(const void *base, struct sdio_data *data)
 	data->high_capacity = 0;
 #if defined(STM32F103xE)
 	RCC->AHBENR |= RCC_AHBENR_SDIOEN;
+        (void)RCC->AHBENR;
 #else
 	RCC->APB2ENR |= RCC_APB2ENR_SDIOEN;
+        (void)RCC->APB2ENR;
 #endif
-	sdio->POWER = SDIO_POWER_PWRCTRL;
-	sd_delay(10000);
-	sd_clock(sdio, 90, 0);
-	sdio->DTIMER = 0xFFFFF;
+#if !defined(STM32F103xE)
+	RCC->APB2RSTR |= RCC_APB2RSTR_SDIORST;
+	__DSB();
+	RCC->APB2RSTR &= ~RCC_APB2RSTR_SDIORST;
+	(void)RCC->APB2RSTR;
+	__DSB();
+#endif
+        sdio->CLKCR = 0;
+        sdio->POWER = SDIO_POWER_PWRCTRL;
+        clock_delay_us(10000);
+        sd_clock(sdio, 118, 0);
+        clock_delay_us(10000);
+        sdio->DTIMER = 0xFFFFF;
 	sdio->DLEN = 0;
 
 	if (sd_cmd(sdio, 0, 0, 0) != 0)
-		return -1;
+		return -10;
 	sdio->ICR = 0xFFFFFFFFU;
-	if (sd_cmd(sdio, 8, 0x1AA, 1) == 0 &&
-	    (sdio->RESP1 & 0xFFFU) != 0x1AAU)
-		return -1;
+	uint32_t acmd41_arg = 0x00FF8000U;
+        if (sd_cmd(sdio, 8, 0x1AA, 1) == 0) {
+                if ((sdio->RESP1 & 0xFFFU) != 0x1AAU)
+                        return -1;
+                acmd41_arg |= 0x40000000U;
+        }
 
-	uint32_t ocr = 0;
-	for (uint32_t i = 0; i < 20000U; i++) {
-		if (sd_acmd(sdio, data, 41, 0x40FF8000U, 1) == 0) {
-			ocr = sdio->RESP1;
-			if (ocr & 0x80000000U)
-				break;
-		}
-		sd_delay(1000);
-	}
-	if (!(ocr & 0x80000000U))
-		return -1;
+        uint32_t ocr = 0;
+        for (uint32_t i = 0; i < 20000U; i++) {
+                /* A missing ACMD response is a bus/device error, not busy. */
+                int acmd_ret = sd_acmd(sdio, data, 41, acmd41_arg, 1);
+                if (acmd_ret != 0)
+                        return acmd_ret;
+                ocr = sdio->RESP1;
+                if (ocr & 0x80000000U)
+                        break;
+                sd_delay(1000);
+        }
+        if (!(ocr & 0x80000000U))
+		return -13;
 	data->high_capacity = (ocr & (1U << 30)) != 0U;
 	if (sd_cmd(sdio, 2, 0, 2) != 0 || sd_cmd(sdio, 3, 0, 1) != 0)
 		return -1;

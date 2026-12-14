@@ -26,6 +26,8 @@ set(INCLUDE_DIRS
 	${SDK_DIR}/drivers/touch
 	${SDK_DIR}/drivers/rtc
 	${SDK_DIR}/drivers/usb_dc
+	${SDK_DIR}/drivers/wwdg
+	${SDK_DIR}/drivers/adc
 )
 
 target_sources(${CUR_LIB} PRIVATE ${SOURCE_FILES})

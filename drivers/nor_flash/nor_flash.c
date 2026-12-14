@@ -88,27 +88,53 @@ static int write_enable(const struct flash_config *cfg,
 	return ret;
 }
 
+static int exchange(const struct flash_config *cfg, const struct device *spi,
+		    uint8_t *data, size_t len)
+{
+	if (!cfg || !spi || !data || !len)
+		return -1;
+	int ret = 0;
+	cs(cfg, 1);
+	for (size_t i = 0; i < len && !ret; i++)
+		ret = spi_transfer(spi, data[i], &data[i]);
+	cs(cfg, 0);
+	return ret;
+}
+
+static int flash_exchange(const struct device *dev, uint8_t *data, size_t len)
+{
+	const struct flash_config *cfg = dev->config;
+	return exchange(cfg, spi_device(cfg), data, len);
+}
+
 static int read_jedec(const struct flash_config *cfg,
 		      const struct device *spi, uint32_t *id)
 {
-	uint8_t discard, mfg, type, capacity;
-	int ret;
-
-	if (!cfg || !spi || !id)
+	uint8_t data[] = {CMD_JEDEC_ID, 0xff, 0xff, 0xff};
+	if (!id)
 		return -1;
-	cs(cfg, 1);
-	ret = spi_transfer(spi, CMD_JEDEC_ID, &discard);
-	if (ret == 0)
-		ret = spi_transfer(spi, 0xFFU, &mfg);
-	if (ret == 0)
-		ret = spi_transfer(spi, 0xFFU, &type);
-	if (ret == 0)
-		ret = spi_transfer(spi, 0xFFU, &capacity);
-	cs(cfg, 0);
-	if (ret != 0)
-		return ret;
-	*id = ((uint32_t)mfg << 16) | ((uint32_t)type << 8) | capacity;
-	return 0;
+	int ret = exchange(cfg, spi, data, sizeof(data));
+	if (!ret)
+		*id = ((uint32_t)data[1] << 16) | ((uint32_t)data[2] << 8) | data[3];
+	return ret;
+}
+
+static int flash_id_supported(uint32_t id, uint32_t required_size)
+{
+        uint8_t manufacturer = (uint8_t)(id >> 16);
+        uint8_t memory_type = (uint8_t)(id >> 8);
+        uint8_t capacity = (uint8_t)id;
+        uint64_t bytes;
+
+        if (!id || id == 0xFFFFFFU || memory_type != 0x40U ||
+            capacity < 20U || capacity > 31U)
+                return 0;
+        if (manufacturer != 0xEFU && manufacturer != 0x68U &&
+            manufacturer != 0xC8U && manufacturer != 0x5EU &&
+            manufacturer != 0x0BU && manufacturer != 0xA1U)
+                return 0;
+        bytes = 1ULL << capacity;
+        return bytes >= required_size;
 }
 
 int flash_device_init(const struct device *dev)
@@ -132,7 +158,10 @@ int flash_device_init(const struct device *dev)
 	cs(cfg, 0);
 	if (read_jedec(cfg, spi, &id) != 0)
 		return -1;
-	return cfg->jedec_id && id != cfg->jedec_id ? -1 : 0;
+	if (cfg->jedec_id && id != cfg->jedec_id &&
+            !flash_id_supported(id, cfg->size))
+                return -1;
+        return 0;
 }
 
 static uint32_t flash_jedec(const struct device *dev)
@@ -335,6 +364,7 @@ static int block_erase(const struct device *dev, uint32_t block,
 
 const struct flash_api flash_api = {
 	.init = flash_device_init,
+	.exchange = flash_exchange,
 	.jedec_id = flash_jedec,
 	.read = flash_read,
 	.write = flash_write,

@@ -16,14 +16,17 @@ settings store.
 * **POSIX layer**: standard `pthread`, `sem`, `mq` and `clock` APIs, with
   a small set of SDK kernel-lifecycle extensions.
 * **Drivers**: GPIO, LED, key, USART, SPI, I2C/24C02, SPI NOR flash (W25Q16/
-  W25Q64), SDIO, nRF24L01+, FSMC LCD, XPT2046 touch, RTC, USB device controller.
+  W25Q64), SDIO, nRF24L01+, FSMC LCD, XPT2046 touch, RTC, WWDG, ADC, USB
+  device controller.  Every driver is a Zephyr-style `DEVICE_DEFINE()`
+  instance with an independent init result.
 * **USB stacks**: CherryUSB CDC, TinyUSB CDC.
 * **File systems**: littlefs, FatFs, Eclipse FileX.
 * **Storage**: FlashDB + settings + FAL RAM backend.
-* **CLI**: POSIX-thread command shell with a restored `flash` command
-  (`lib/cli/flash_cmd.c`).
+* **CLI** — [STM32 commands](docs/cli.md) include `kernel`, `device`, `spi`, `i2c`,
+  `sf`, `led`, `gpio`, `adc` and `rtc`.
 * **Tooling**: stlink build/flash, STC-ISP download guidance, FAT image creation
-  (`tools/mkimg`), and a 13-entry build validation matrix.
+  (`tools/mkimg`), a 16-entry build validation matrix, and an on-target
+  `app_selftest()` report for drivers, POSIX and storage components.
 
 > 8051 kernel builds are build/link validated with relaxed code/XRAM sizes.
 > The generated images exceed the 4 KiB/8 KiB code flash of the STC89C51/52
@@ -43,24 +46,37 @@ System packages needed for ARM, 8051, stlink and images:
 
 ```sh
 sudo apt install gcc-arm-none-eabi sdcc libusb-1.0-0-dev \
-                 dosfstools mtools python3-venv
+                 dosfstools mtools python3-venv psmisc
 ```
 
 ## Workflow
 
 ```sh
 west config      # single-level defconfig selector; saved to .west/config
+west menuconfig  # Kconfig menu editor (same role as make menuconfig)
 west build       # build the saved configuration
 west validate    # build every supported configuration
 west flash       # ARM: st-flash; 8051: prints STC-ISP instructions
+west flash --console  # F407 T100: flash and stay at the serial prompt
+west console     # reset and open the CLI on /dev/ttyUSB0
+west reset       # restart for a terminal already open on the UART
 west stlink      # build tools/stlink
 west clean       # remove output/ and the saved configuration
 west setup       # refresh the /opt venv
 ```
 
-`west config` and `west build` intentionally take no options. The single-level
-list is the configuration interface; the selected `*_defconfig` and its arch,
-board, kernel, product and soc are saved in `.west/config` for `west build`.
+For F407 T100 use `west flash --console` to see the boot log and enter
+`help` or `sf id`. Press Ctrl+] to exit. When picocom or minicom is
+already running at 115200 8N1 with flow control off, use `west flash` in
+another shell. Logs and commands stay in the existing terminal. See
+[Serial console](docs/build_and_config.md#f407-t100-serial-console).
+
+`west config`, `west menuconfig` and `west build` intentionally take no
+options. The single-level list is the configuration interface; the selected
+`*_defconfig` and its arch, board, kernel, product and soc are saved in
+`.west/config` for `west build`.  `west menuconfig` opens the top-level
+`Kconfig` with kconfiglib, seeds it from the selected defconfig, and saves a
+complete `.west/menuconfig.config` that `west build` uses directly.
 
 Build output:
 

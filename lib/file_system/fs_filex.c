@@ -70,6 +70,8 @@ static void media_driver(FX_MEDIA *media_ptr)
 int fs_mount_default(void)
 {
 	uint32_t sectors = fs_block_count();
+	if (sectors == 0U)
+		return -1;
 	if (fx_media_open(&media, "RAM", media_driver, NULL, cache,
 			  sizeof(cache)) != FX_SUCCESS) {
 		if (fx_media_format(&media, media_driver, NULL, cache,
