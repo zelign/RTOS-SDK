@@ -21,3 +21,7 @@ endif()
 if(CONFIG_SETTINGS OR CONFIG_FLASHDB)
 	add_subdirectory(settings)
 endif()
+
+if(CONFIG_CLI_LIB AND CONFIG_SETTINGS_SHELL)
+	target_link_libraries(lib__cli PUBLIC lib__settings)
+endif()

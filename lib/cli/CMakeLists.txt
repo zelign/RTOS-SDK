@@ -7,7 +7,13 @@ set(SOURCE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/cli.c
 if(CONFIG_FLASH_CMD)
 	list(APPEND SOURCE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/flash_cmd.c)
 endif()
+if(CONFIG_SETTINGS_SHELL)
+	list(APPEND SOURCE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/settings_cmd.c)
+endif()
 set(INCLUDE_DIRS ${CMAKE_CURRENT_SOURCE_DIR})
+if(CONFIG_SETTINGS_SHELL)
+	list(APPEND INCLUDE_DIRS ${SDK_DIR}/lib/settings/include)
+endif()
 
 target_sources(${CUR_LIB} PRIVATE ${SOURCE_FILES})
 target_include_directories(${CUR_LIB} PUBLIC ${INCLUDE_DIRS})

@@ -71,6 +71,20 @@ SPI 和 I²C 的数据字节按十六进制解析，可带 `0x`。I²C 的地址
 
 **写入提示**　擦写 NOR、写入 I²C 数据或发送原始 SPI 事务可能改变已有内容。操作前核对地址，避开文件系统和设置分区。
 
+## 设置存储
+
+启用 `CONFIG_SETTINGS`、`CONFIG_CLI_LIB` 和 `CONFIG_SETTINGS_SHELL` 时注册
+Zephyr `settings` 命令，参数顺序与 Zephyr 一致：
+
+| 命令 | 功能 |
+| --- | --- |
+| `settings list [subtree]` | 列出全部或指定子树下的键名 |
+| `settings read [string\|hex] <name>` | 读取设置，默认按十六进制输出；`string` 按字符串输出 |
+| `settings write [string\|hex] <name> <value>` | 写入设置，默认按十六进制解析；`string` 写入字符串 |
+| `settings delete <name>` | 删除设置 |
+
+例如 `settings write string boot.count 1`、`settings read string boot.count`。
+
 ## 其他外设
 
 | 命令 | 功能 |

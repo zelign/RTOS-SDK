@@ -31,24 +31,21 @@ int settings_set(const char *key, const void *value, size_t len)
 {
 	if (!ready || !key || !value || len >= CONFIG_SETTINGS_MAX_VALUE_SIZE)
 		return -1;
-	char buf[CONFIG_SETTINGS_MAX_VALUE_SIZE];
-	memcpy(buf, value, len);
-	buf[len] = '\0';
-	return fdb_kv_set(&kvdb, key, buf) == FDB_NO_ERR ? 0 : -1;
+	struct fdb_blob blob;
+	return fdb_kv_set_blob(&kvdb, key,
+			       fdb_blob_make(&blob, value, len)) == FDB_NO_ERR ? 0 : -1;
 }
 
 int settings_get(const char *key, void *value, size_t max_len)
 {
 	if (!ready || !key || !value)
 		return -1;
-	char *v = fdb_kv_get(&kvdb, key);
-	if (!v)
+	struct fdb_kv kv;
+	if (!fdb_kv_get_obj(&kvdb, key, &kv))
 		return -1;
-	size_t len = strlen(v);
-	if (len > max_len)
-		len = max_len;
-	memcpy(value, v, len);
-	return (int)len;
+	struct fdb_blob blob;
+	return (int)fdb_kv_get_blob(&kvdb, key,
+				    fdb_blob_make(&blob, value, max_len));
 }
 
 int settings_delete(const char *key)
@@ -58,11 +55,29 @@ int settings_delete(const char *key)
 	return fdb_kv_del(&kvdb, key) == FDB_NO_ERR ? 0 : -1;
 }
 
+int settings_foreach(settings_iter_cb cb, void *arg)
+{
+	if (!ready || !cb)
+		return -1;
+	struct fdb_kv_iterator itr = { 0 };
+	uint8_t value[CONFIG_SETTINGS_MAX_VALUE_SIZE];
+	fdb_kv_iterator_init(&kvdb, &itr);
+	while (fdb_kv_iterate(&kvdb, &itr)) {
+		struct fdb_blob blob;
+		size_t len = fdb_kv_get_blob(&kvdb, itr.curr_kv.name,
+					     fdb_blob_make(&blob, value, sizeof(value)));
+		if (cb(itr.curr_kv.name, value, len, arg))
+			return 1;
+	}
+	return 0;
+}
+
 #else
 
 struct ram_kv {
 	char key[CONFIG_SETTINGS_KEY_SIZE];
-	char value[CONFIG_SETTINGS_MAX_VALUE_SIZE];
+	uint8_t value[CONFIG_SETTINGS_MAX_VALUE_SIZE];
+	size_t len;
 	int used;
 };
 
@@ -72,13 +87,14 @@ int settings_init(void) { return 0; }
 
 int settings_set(const char *key, const void *value, size_t len)
 {
+	if (!key || !value || len >= CONFIG_SETTINGS_MAX_VALUE_SIZE)
+		return -1;
 	for (size_t i = 0; i < 8; i++) {
 		if (!items[i].used || strcmp(items[i].key, key) == 0) {
 			strncpy(items[i].key, key, sizeof(items[i].key) - 1);
-			if (len >= sizeof(items[i].value))
-				len = sizeof(items[i].value) - 1;
+			items[i].key[sizeof(items[i].key) - 1] = '\0';
 			memcpy(items[i].value, value, len);
-			items[i].value[len] = '\0';
+			items[i].len = len;
 			items[i].used = 1;
 			return 0;
 		}
@@ -90,7 +106,7 @@ int settings_get(const char *key, void *value, size_t max_len)
 {
 	for (size_t i = 0; i < 8; i++) {
 		if (items[i].used && strcmp(items[i].key, key) == 0) {
-			size_t len = strlen(items[i].value);
+			size_t len = items[i].len;
 			if (len > max_len)
 				len = max_len;
 			memcpy(value, items[i].value, len);
@@ -109,6 +125,18 @@ int settings_delete(const char *key)
 		}
 	}
 	return -1;
+}
+
+int settings_foreach(settings_iter_cb cb, void *arg)
+{
+	if (!cb)
+		return -1;
+	for (size_t i = 0; i < 8; i++) {
+		if (items[i].used &&
+		    cb(items[i].key, items[i].value, items[i].len, arg))
+			return 1;
+	}
+	return 0;
 }
 
 #endif

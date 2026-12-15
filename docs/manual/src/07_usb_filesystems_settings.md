@@ -97,3 +97,16 @@ CONFIG_FLASHDB_PARTITION="settings"
 The FAL port exposes a 32 KiB RAM flash with 4 KiB erase blocks and a
 `settings` partition. The settings API stores NUL-terminated strings in KVDB.
 The default value size is 128 bytes and the key size is 32 bytes.
+
+When `CONFIG_CLI_LIB` is also enabled, the CLI registers the Zephyr-compatible
+`settings` command set (`lib/cli/settings_cmd.c`, controlled by
+`CONFIG_SETTINGS_SHELL`, default `y`):
+
+```
+settings list [subtree]
+settings read [string|hex] <name>
+settings write [string|hex] <name> <value>
+settings delete <name>
+```
+
+The default value type for `read` and `write` is `hex`, matching Zephyr.
