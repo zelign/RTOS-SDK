@@ -9,7 +9,7 @@ settings store.
 
 ## Features
 
-* **Boards**: PuZhong F103 Z100 Mini (STM32F103ZET6), PuZhong F407 Dingtong T100
+* **Boards**: F103 Z100 Mini (STM32F103ZET6), F407 T100
   (STM32F407ZGT6), STC89C51/STC89C52 (8051).
 * **Kernels**: FreeRTOS, uC/OS-II, uC/OS-III, RT-Thread Nano, bare metal.
   The 8051 targets build the same four kernels; see the validation caveat below.

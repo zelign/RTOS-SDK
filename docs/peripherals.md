@@ -35,7 +35,7 @@ parts.
   device-stack port is not yet integrated; USB stack builds currently target the
   F103 FS device controller.
 * The F407 pin map in `boards/arm/stm32/f407t100/board_cfg.h` was checked
-  against the PuZhong F407-Dingtong-T100 development board schematic PDF:
+  against the F407 T100 development board schematic PDF:
   USART1 PA9/PA10, SPI1
   PB3/PB4/PB5, flash CS PB14, I2C1 PB8/PB9, SDIO PC8-PC12/PD2, nRF24L01
   CE/CS/IRQ PG6/PG7/PG8, LCD FSMC NE4 PG12 with RS PF12 and BL PB15, touch

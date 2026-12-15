@@ -1,6 +1,6 @@
 /*
- * PuZhong F407 Dingtong T100 (STM32F407ZGT6) board pin/register data.
- * Source: PuZhong F407-Dingtong-T100 development board schematic PDF.
+ * F407 T100 (STM32F407ZGT6) board pin/register data.
+ * Source: F407 T100 development board schematic PDF.
  * SPDX-License-Identifier: MIT
  */
 #ifndef __BOARD_CFG_H__
