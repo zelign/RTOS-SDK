@@ -100,7 +100,7 @@ elseif(ESP_PLATFORM)
     if(CONFIG_CHERRYUSB_HOST)
         target_linker_script(${COMPONENT_LIB} INTERFACE "osal/idf/usbh_class_info.ld")
 
-        # 强制链接器不删除符号
+        # Force the linker to keep these symbols
         if(CONFIG_CHERRYUSB_HOST_CDC_ACM)
             target_link_libraries(${COMPONENT_LIB} INTERFACE "-u cdc_acm_none_class_info")
             target_link_libraries(${COMPONENT_LIB} INTERFACE "-u cdc_data_class_info")

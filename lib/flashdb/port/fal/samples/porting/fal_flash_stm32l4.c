@@ -70,7 +70,7 @@ static int write(long offset, const uint8_t *buf, size_t size)
             return -1;
         }
         else{
-			//FLash操作可能非常耗时，如果有看门狗需要喂狗，以下代码由用户实现
+			// Flash operations can be very slow; feed the watchdog here if needed
            feed_dog();
         }
     }
@@ -118,19 +118,23 @@ static int erase(long offset, size_t size)
 
 
 /*
-  "stm32_onchip" : Flash 设备的名字。
-  0x08000000: 对 Flash 操作的起始地址。
-  1024*1024：Flash 的总大小（1MB）。
-  128*1024：Flash 块/扇区大小（因为 STM32F2 各块大小不均匀，所以擦除粒度为最大块的大小：128K）。
-  {init, read, write, erase} ：Flash 的操作函数。 如果没有 init 初始化过程，第一个操作函数位置可以置空。
-  8 : 设置写粒度，单位 bit， 0 表示未生效（默认值为 0 ），该成员是 fal 版本大于 0.4.0 的新增成员。各个 flash 写入粒度不尽相同，可通过该成员进行设置，以下列举几种常见 Flash 写粒度：
+  "stm32_onchip": Flash device name.
+  0x08000000: start address of the flash range.
+  1024*1024: total flash size (1 MB).
+  128*1024: flash block/sector size (STM32F2 block sizes are uneven, so the
+  erase granularity is the largest block size: 128 KB).
+  {init, read, write, erase}: flash operation callbacks. If there is no init
+  step, the first callback slot can be left empty.
+  8: write granularity in bits; 0 means unused (the default is 0). This member
+  was added in FAL 0.4.0. Flash write granularity varies by device and can be
+  configured here; common values:
   nor flash:  1 bit
   stm32f2/f4: 8 bit
   stm32f1:    32 bit
   stm32l4:    64 bit
  */
 
-//1.定义 flash 设备
+// 1. Define the flash device
 
 const struct fal_flash_dev stm32_onchip_flash =
 {

@@ -1,5 +1,5 @@
 /*
- * 普中 F103 Z100 Mini (STM32F103ZET6) board register/pin data.
+ * PuZhong F103 Z100 Mini (STM32F103ZET6) board register/pin data.
  * Pins are taken from the board schematic PDF in PC_DATA.
  * SPDX-License-Identifier: MIT
  */

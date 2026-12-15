@@ -20,7 +20,7 @@ choice
 	default F103_Z100MINI
 
 config F103_Z100MINI
-	bool "普中 F103 Z100 Mini (STM32F103ZET6)"
+	bool "PuZhong F103 Z100 Mini (STM32F103ZET6)"
 
 endchoice
 
@@ -41,7 +41,7 @@ choice
 	default F407_T100
 
 config F407_T100
-	bool "普中 F407 定通 T100 (STM32F407ZGT6)"
+	bool "PuZhong F407 Dingtong T100 (STM32F407ZGT6)"
 
 config F407_ZGT6
 	bool "STM32F407ZGT6 (legacy)"

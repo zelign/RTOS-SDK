@@ -15,25 +15,24 @@
 #endif
 
 /*
-STM32F1会因容量不同而不同
-    小容量和中容量产品主存储块128KB以下，  每页1KB。
-    大容量和互联型产品主存储块256KB以上，  每页2KB。
+STM32F1 page sizes depend on the memory density:
+    Low- and medium-density parts have up to 128 KB main flash, 1 KB per page.
+    High-density and connectivity-line parts have over 256 KB, 2 KB per page.
 
-GD32   会因容量不同而不同
-    1. Low-density Products     Flash容量从 16KB到  32KB的产品
-    2. Medium-density Products  Flash容量从 64KB到 128KB的产品
-          全是1K
-    3. High-density Products    Flash容量从256KB到 512KB的产品
-          全是2K
-    4. XL-density Products      Flash容量从768KB到3072KB的产品
-          <512K 是2K
-          >512K 是4K
+GD32 page sizes also depend on the product family:
+    1. Low-density Products: 16 KB to 32 KB flash
+    2. Medium-density Products: 64 KB to 128 KB flash, all 1 KB pages
+    3. High-density Products: 256 KB to 512 KB flash, all 2 KB pages
+    4. XL-density Products: 768 KB to 3072 KB flash
+          <512 KB: 2 KB pages
+          >512 KB: 4 KB pages
 
-雅特力
-    全是2K
+Artery
+    All parts use 2 KB pages.
 
 STM32F4
-    STM32F4的flash页尺寸不一样，低地址16KB，高地址32KB或128KB.
+    STM32F4 flash page sizes vary: low addresses use 16 KB pages, and higher
+    addresses use 32 KB or 128 KB pages.
 */
 
 
@@ -89,7 +88,7 @@ static int write(long offset, const uint8_t *buf, size_t size)
 
     HAL_FLASH_Unlock();
     for (i = 0; i < size; i += 4, buf+=4, addr += 4) {
-        memcpy(&write_data, buf, 4); //用以保证HAL_FLASH_Program的第三个参数是内存首地址对齐
+        memcpy(&write_data, buf, 4); // Ensure the HAL_FLASH_Program data word is aligned
         HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, addr, write_data);
         read_data = *(uint32_t *)addr;
         /* You can add your code under here. */
@@ -98,7 +97,7 @@ static int write(long offset, const uint8_t *buf, size_t size)
             return -1;
         }
         else{
-			//FLash操作可能非常耗时，如果有看门狗需要喂狗，以下代码由用户实现
+			// Flash operations can be very slow; feed the watchdog here if needed
            feed_dog();
         }
     }
@@ -124,7 +123,7 @@ static int erase(long offset, size_t size)
 
     FLASH_EraseInitTypeDef EraseInitStruct;
     EraseInitStruct.TypeErase   = FLASH_TYPEERASE_PAGES;
-    EraseInitStruct.NbPages     = 1;  //一次擦出一个扇区, 以执行一次喂狗，防止超时
+    EraseInitStruct.NbPages     = 1;  // Erase one sector at a time so the watchdog can be fed
     HAL_FLASH_Unlock();
     
     for (i = 0; i < erase_pages; i++) {
@@ -135,7 +134,7 @@ static int erase(long offset, size_t size)
             return -1;
         }
         else{
-			//FLash操作可能非常耗时，如果有看门狗需要喂狗，以下代码由用户实现
+			// Flash operations can be very slow; feed the watchdog here if needed
             feed_dog();
         }
     }
@@ -146,19 +145,23 @@ static int erase(long offset, size_t size)
 
 
 /*
-  "stm32_onchip" : Flash 设备的名字。
-  0x08000000: 对 Flash 操作的起始地址。
-  1024*1024：Flash 的总大小（1MB）。
-  128*1024：Flash 块/扇区大小（因为 STM32F2 各块大小不均匀，所以擦除粒度为最大块的大小：128K）。
-  {init, read, write, erase} ：Flash 的操作函数。 如果没有 init 初始化过程，第一个操作函数位置可以置空。
-  8 : 设置写粒度，单位 bit， 0 表示未生效（默认值为 0 ），该成员是 fal 版本大于 0.4.0 的新增成员。各个 flash 写入粒度不尽相同，可通过该成员进行设置，以下列举几种常见 Flash 写粒度：
+  "stm32_onchip": Flash device name.
+  0x08000000: start address of the flash range.
+  1024*1024: total flash size (1 MB).
+  128*1024: flash block/sector size (STM32F2 block sizes are uneven, so the
+  erase granularity is the largest block size: 128 KB).
+  {init, read, write, erase}: flash operation callbacks. If there is no init
+  step, the first callback slot can be left empty.
+  8: write granularity in bits; 0 means unused (the default is 0). This member
+  was added in FAL 0.4.0. Flash write granularity varies by device and can be
+  configured here; common values:
   nor flash:  1 bit
   stm32f2/f4: 8 bit
   stm32f1:    32 bit
   stm32l4:    64 bit
  */
 
-//1.定义 flash 设备
+// 1. Define the flash device
 
 const struct fal_flash_dev stm32_onchip_flash =
 {

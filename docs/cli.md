@@ -1,24 +1,35 @@
-# STM32 串口命令速查
+# STM32 Serial Command Reference
 
-F407 T100 默认使用 `/dev/ttyUSB0`，115200、8N1、无流控。先进入工程目录并执行 `source /opt/rtos-sdk-venv/bin/activate`。串口空闲时运行 `west console`，烧录并保持连接用 `west flash --console`。如果 minicom 已打开，可在另一窗口执行 `west reset` 或 `west flash`，回到 minicom 输入板端命令。
+F407 T100 uses `/dev/ttyUSB0` by default: 115200, 8N1, no flow control.
+Enter the project directory and run `source /opt/rtos-sdk-venv/bin/activate`.
+When the serial port is idle, run `west console`; to flash and stay connected,
+use `west flash --console`. If minicom is already open, run `west reset` or
+`west flash` in another terminal, then return to minicom to enter board
+commands.
 
-在 `cli> ` 输入 `help` 查看命令，`spi -h`、`i2c --help` 或 `help sf` 查看用法。命令区分大小写，一行最多 127 个字符、16 个参数（含命令名）。Ctrl+C 取消当前行，Ctrl+] 退出 west 控制台。
+At the `cli> ` prompt, enter `help` to list commands, or `spi -h`,
+`i2c --help`, or `help sf` for usage. Commands are case-sensitive; each line
+holds up to 127 characters and 16 arguments including the command name.
+Ctrl+C cancels the current line, and Ctrl+] exits the west console.
 
-## Tab 自动补全
+## Tab completion
 
-按 Tab 补全当前单词。唯一匹配时自动追加空格。多个匹配时先补上共同前缀，再列出候选并重新显示输入行。没有匹配时原文保持不变。只有按回车才会执行命令。
+Press Tab to complete the current word. A unique match appends a space.
+Multiple matches extend the common prefix, list the candidates, and redisplay
+the input line. When nothing matches, the input is left unchanged. A command
+runs only when Enter is pressed.
 
-| 按键顺序 | 结果 |
+| Keys | Result |
 | --- | --- |
-| 空行按 Tab | 显示已注册的顶级命令 |
+| Tab on an empty line | List registered top-level commands |
 | ker〈Tab〉v〈Tab〉 | kernel version |
-| s〈Tab〉 | 列出 spi 和 sf，保留 s |
+| s〈Tab〉 | List spi and sf, keeping s |
 | i〈Tab〉s〈Tab〉〈Tab〉 | i2c scan i2c1 |
-| i2c r〈Tab〉 | 补至 read，列出 read 和 read_byte |
-| device list 后输入空格再按 Tab | 列出本板已注册设备名 |
+| i2c r〈Tab〉 | Complete to read and list read and read_byte |
+| Space then Tab after device list | List device names registered on this board |
 | sf p〈Tab〉 | sf probe |
 
-## F407 快速检查
+## F407 quick checks
 
 ```text
 kernel version
@@ -39,59 +50,71 @@ adc adc read 17
 rtc get rtc
 ```
 
-SPI 和 I²C 的数据字节按十六进制解析，可带 `0x`。I²C 的地址、寄存器和读取长度也按十六进制解析，`10` 代表 16 字节。SPI 频率和 GPIO 引脚号按十进制解析。`sf` 的参数建议用十进制或带 `0x` 的十六进制。
+SPI and I²C data bytes are parsed as hexadecimal and may include `0x`.
+I²C addresses, registers, and read lengths are also hexadecimal; `10` means
+16 bytes. SPI frequencies and GPIO pin numbers are decimal. Use decimal or
+`0x`-prefixed hexadecimal values for `sf` arguments.
 
-## 内核与设备
+## Kernel and devices
 
-| 命令 | 功能 |
+| Command | Function |
 | --- | --- |
-| `kernel version` | 内核名称及版本、板型、产品、SoC、CPU 主频。裸机仅报告平台信息 |
-| `kernel heap` | SDK 堆的空闲字节数，不含各内核单独维护的内存池 |
-| `kernel uptime` | POSIX 单调时钟运行毫秒数，可加 `-p` 或 `--pretty`。仅 RTOS 配置提供 |
-| `kernel reboot` | 软件复位，支持 `cold`、`warm`，当前 STM32 端口均执行 NVIC 系统复位 |
-| `device list [前缀]` | 显示注册设备、就绪状态和初始化返回码，例如 `device list spi` |
+| `kernel version` | Kernel name and version, board, product, SoC, and CPU clock. Bare-metal builds report platform information only |
+| `kernel heap` | Free bytes in the SDK heap, excluding kernel-private memory pools |
+| `kernel uptime` | Monotonic POSIX clock uptime in milliseconds; accepts `-p` or `--pretty`. RTOS configurations only |
+| `kernel reboot` | Software reset, supporting `cold` and `warm`; STM32 ports execute an NVIC system reset |
+| `device list [prefix]` | Show registered devices, ready state, and init return code, for example `device list spi` |
 
-## 总线和存储
+## Buses and storage
 
-| 命令 | 功能 |
+| Command | Function |
 | --- | --- |
-| `spi conf <总线> <Hz> [ohl]` | 设置后续 Shell 事务频率和模式。o 为 CPOL，h 为 CPHA，l 为低位先发。省略模式时使用模式 0、高位先发。实际频率向下匹配分频档，事务结束后恢复驱动默认配置 |
-| `spi cs <总线> <GPIO端口> <引脚> [标志]` | 绑定板载 NOR 的低有效片选，标志为 1。F407 用 `spi1 gpiob 14`，F103 用 `spi2 gpiob 12`。复位清除 Shell 片选绑定 |
-| `spi transceive <总线> <字节...>` | 全双工传输 1 至 13 字节。默认不控制片选。绑定 NOR 后，`9f ff ff ff` 返回的后三字节为 JEDEC ID |
-| `i2c scan i2c1` | 扫描七位地址 08 至 77 |
-| `i2c read i2c1 <地址> <寄存器> [长度]` | 写入 8 位寄存器地址并用重复 START 读取 1 至 40（十六进制）字节，默认 64 字节 |
-| `i2c read_byte i2c1 <地址> <寄存器>` | 读取单个寄存器字节 |
-| `i2c direct_read i2c1 <地址> [长度]` | 直接读取，不发送寄存器地址 |
-| `i2c write i2c1 <地址> <寄存器> [数据...]` | 发送寄存器地址和最多 11 个数据字节 |
-| `i2c write_byte i2c1 <地址> <寄存器> <值>` | 写入一个字节 |
-| `sf probe`、`sf info`、`sf id`、`sf test` | 查询板级配置和实际 JEDEC ID，test 仅读 ID |
-| `sf read <偏移> <长度>`、`sf hexdump <偏移> <长度>` | 按字节偏移读 1 至 4096 字节，十六进制显示 |
-| `sf write <偏移> <字节...>` | 写入最多 13 字节，不自动擦除 |
-| `sf erase <偏移>` | 擦除一个扇区，偏移须按 `sf info` 中的 sector 大小对齐 |
+| `spi conf <bus> <Hz> [ohl]` | Set the frequency and mode for subsequent shell transactions. `o` is CPOL, `h` is CPHA, and `l` is LSB-first. Without a mode, mode 0 and MSB-first are used. The frequency rounds down to a divider setting, and the driver default is restored after the transaction |
+| `spi cs <bus> <GPIO port> <pin> [flags]` | Bind the board NOR active-low chip select; flags is 1. Use `spi1 gpiob 14` on F407 and `spi2 gpiob 12` on F103. Reset clears the shell chip-select binding |
+| `spi transceive <bus> <byte...>` | Full-duplex transfer of 1 to 13 bytes without chip-select control by default. With NOR bound, `9f ff ff ff` returns the JEDEC ID in the last three bytes |
+| `i2c scan i2c1` | Scan 7-bit addresses 08 to 77 |
+| `i2c read i2c1 <addr> <reg> [len]` | Write an 8-bit register address and read 1 to 40 (hex) bytes with a repeated START; defaults to 64 bytes |
+| `i2c read_byte i2c1 <addr> <reg>` | Read one register byte |
+| `i2c direct_read i2c1 <addr> [len]` | Read directly without sending a register address |
+| `i2c write i2c1 <addr> <reg> [data...]` | Send a register address and up to 11 data bytes |
+| `i2c write_byte i2c1 <addr> <reg> <value>` | Write one byte |
+| `sf probe`, `sf info`, `sf id`, `sf test` | Query board configuration and the actual JEDEC ID; test only reads the ID |
+| `sf read <offset> <len>`, `sf hexdump <offset> <len>` | Read 1 to 4096 bytes from a byte offset and display them in hexadecimal |
+| `sf write <offset> <byte...>` | Write up to 13 bytes without automatic erase |
+| `sf erase <offset>` | Erase one sector; the offset must be aligned to the sector size reported by `sf info` |
 
-**写入提示**　擦写 NOR、写入 I²C 数据或发送原始 SPI 事务可能改变已有内容。操作前核对地址，避开文件系统和设置分区。
+**Write warning** Erasing or writing NOR, writing I²C data, or sending raw SPI
+transactions may change existing contents. Check addresses before operating and
+avoid the file-system and settings partitions.
 
-## 设置存储
+## Settings storage
 
-启用 `CONFIG_SETTINGS`、`CONFIG_CLI_LIB` 和 `CONFIG_SETTINGS_SHELL` 时注册
-Zephyr `settings` 命令，参数顺序与 Zephyr 一致：
+When `CONFIG_SETTINGS`, `CONFIG_CLI_LIB`, and `CONFIG_SETTINGS_SHELL` are
+enabled, the Zephyr `settings` command is registered with the same argument
+order as Zephyr:
 
-| 命令 | 功能 |
+| Command | Function |
 | --- | --- |
-| `settings list [subtree]` | 列出全部或指定子树下的键名 |
-| `settings read [string\|hex] <name>` | 读取设置，默认按十六进制输出；`string` 按字符串输出 |
-| `settings write [string\|hex] <name> <value>` | 写入设置，默认按十六进制解析；`string` 写入字符串 |
-| `settings delete <name>` | 删除设置 |
+| `settings list [subtree]` | List keys in all settings or under the given subtree |
+| `settings read [string\|hex] <name>` | Read a setting; hex output by default, or string output with `string` |
+| `settings write [string\|hex] <name> <value>` | Write a setting; hex parsing by default, or string with `string` |
+| `settings delete <name>` | Delete a setting |
 
-例如 `settings write string boot.count 1`、`settings read string boot.count`。
+For example, `settings write string boot.count 1` and
+`settings read string boot.count`.
 
-## 其他外设
+## Other peripherals
 
-| 命令 | 功能 |
+| Command | Function |
 | --- | --- |
-| `led on led0 0`、`led off led0 0`、`led get_info led0 0` | 每个 LED 独立注册为 led0 或 led1，设备内索引为 0 |
-| `gpio get gpioe 4` | 读取 GPIO 原始电平。KEY0、KEY1、KEY_UP 分别对应 gpioe 4、gpioe 3、gpioa 0，前两者低有效，后者高有效 |
-| `adc adc read 17` | 首个 adc 是命令，第二个 adc 是设备名，17 为内部参考电压通道 |
-| `rtc get rtc` | F407 输出时分秒，F103 输出计数值，不自动同步主机时间 |
+| `led on led0 0`, `led off led0 0`, `led get_info led0 0` | Each LED is registered as led0 or led1; the device index is 0 |
+| `gpio get gpioe 4` | Read the raw GPIO level. KEY0, KEY1, and KEY_UP map to gpioe 4, gpioe 3, and gpioa 0; the first two are active-low and the last is active-high |
+| `adc adc read 17` | The first `adc` is the command, the second is the device name, and 17 is the internal reference voltage channel |
+| `rtc get rtc` | F407 prints hours, minutes, and seconds; F103 prints the counter value. Host time is not synchronized automatically |
 
-支持的命令采用 Zephyr Shell 的命令分组及参数顺序。`sf` 是本 SDK 按项目要求保留的扩展。可用功能取决于所选驱动。参考 [Zephyr 内核命令](https://github.com/zephyrproject-rtos/zephyr/tree/main/subsys/shell/modules/kernel_service)、[设备命令](https://github.com/zephyrproject-rtos/zephyr/blob/main/subsys/shell/modules/device_service.c)、[SPI](https://github.com/zephyrproject-rtos/zephyr/blob/main/drivers/spi/spi_shell.c) 和 [I²C](https://github.com/zephyrproject-rtos/zephyr/blob/main/drivers/i2c/i2c_shell.c)。
+Supported commands follow Zephyr Shell command grouping and argument order.
+`sf` is an SDK extension retained for project requirements. Available features
+depend on the selected drivers. See [Zephyr kernel commands](https://github.com/zephyrproject-rtos/zephyr/tree/main/subsys/shell/modules/kernel_service),
+[device commands](https://github.com/zephyrproject-rtos/zephyr/blob/main/subsys/shell/modules/device_service.c),
+[SPI](https://github.com/zephyrproject-rtos/zephyr/blob/main/drivers/spi/spi_shell.c),
+and [I²C](https://github.com/zephyrproject-rtos/zephyr/blob/main/drivers/i2c/i2c_shell.c).
